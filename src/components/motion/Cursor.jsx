@@ -38,17 +38,24 @@ const Cursor = () => {
         magnet = null
       }
 
-      const onMove = (e) => {
-        xTo(e.clientX)
-        yTo(e.clientY)
-        gsap.to(ring, { opacity: 1, duration: 0.3, overwrite: 'auto' })
-
-        const t = e.target instanceof Element ? e.target : null
+      // Estado do anel conforme o elemento sob o ponteiro
+      const evaluate = (t) => {
         const labeled = t?.closest('[data-cursor]')
         if (labeled) setState('label', labeled.dataset.cursor)
         else if (t?.closest('a, button, select, [role="button"]')) setState('hover')
         else if (t?.closest('input, textarea')) setState('hidden')
         else setState('default')
+      }
+
+      let last = null // última posição do ponteiro
+      const onMove = (e) => {
+        last = { x: e.clientX, y: e.clientY }
+        xTo(e.clientX)
+        yTo(e.clientY)
+        gsap.to(ring, { opacity: 1, duration: 0.3, overwrite: 'auto' })
+
+        const t = e.target instanceof Element ? e.target : null
+        evaluate(t)
 
         const m = t?.closest('[data-magnetic]')
         if (m !== magnet) releaseMagnet()
@@ -73,7 +80,20 @@ const Cursor = () => {
       const onDown = () => gsap.to(ring, { scale: 0.8, duration: 0.2 })
       const onUp = () => gsap.to(ring, { scale: 1, duration: 0.5, ease: 'elastic.out(1, 0.4)' })
 
+      // Rolando com o mouse parado, o conteúdo passa por baixo do ponteiro:
+      // reavalia o estado (senão a bolha "Ver" ficaria presa fora das fotos)
+      let queued = false
+      const onScroll = () => {
+        if (!last || queued) return
+        queued = true
+        requestAnimationFrame(() => {
+          queued = false
+          evaluate(document.elementFromPoint(last.x, last.y))
+        })
+      }
+
       window.addEventListener('pointermove', onMove, { passive: true })
+      window.addEventListener('scroll', onScroll, { passive: true })
       document.documentElement.addEventListener('pointerleave', onLeave)
       window.addEventListener('pointerdown', onDown)
       window.addEventListener('pointerup', onUp)
@@ -81,6 +101,7 @@ const Cursor = () => {
       return () => {
         document.documentElement.classList.remove('has-cursor')
         window.removeEventListener('pointermove', onMove)
+        window.removeEventListener('scroll', onScroll)
         document.documentElement.removeEventListener('pointerleave', onLeave)
         window.removeEventListener('pointerdown', onDown)
         window.removeEventListener('pointerup', onUp)
