@@ -84,11 +84,15 @@ const Hero = () => {
         <div className="absolute -bottom-40 -left-40 size-[36rem] rounded-full bg-brand-600/25 blur-[120px]" />
       </div>
 
-      <div data-hero-content className="container-x flex flex-1 flex-col justify-center pt-32 pb-16">
+      {/*
+        Tudo cabe numa tela só, em qualquer aparelho: tamanhos e espaçamentos
+        acompanham a ALTURA da tela (svh), não só a largura.
+      */}
+      <div data-hero-content className="container-x flex flex-1 flex-col justify-center pt-[calc(4.75rem+2.5svh)] pb-[clamp(1rem,4svh,3.5rem)]">
         <div className="max-w-4xl">
-          <p data-hero-fade className="eyebrow">Desde 2013 · Serviços industriais</p>
+          <p data-hero-fade className="eyebrow max-[389px]:gap-2 max-[389px]:text-[0.65rem] max-[389px]:tracking-[0.14em] max-[389px]:before:w-5">Desde 2013 · Serviços industriais</p>
 
-          <h1 className="mt-6 font-display text-[clamp(3.25rem,9vw,8.5rem)] leading-[0.86] font-extrabold tracking-tight text-white uppercase">
+          <h1 className="mt-[clamp(0.75rem,2.5svh,1.75rem)] font-display text-[clamp(2.4rem,min(11.5vw,11svh),8.5rem)] leading-[0.86] font-extrabold tracking-tight text-white uppercase">
             {lines.map((line) => (
               <span key={line.text} className="line-clip block">
                 <span data-hero-line className={`block ${line.accent ? 'text-brand-500' : ''}`}>
@@ -99,19 +103,26 @@ const Hero = () => {
             ))}
           </h1>
 
-          <p data-hero-fade className="mt-8 max-w-xl text-lg leading-relaxed text-zinc-300 sm:text-xl">
+          <p
+            data-hero-fade
+            className="mt-[clamp(0.75rem,3svh,2rem)] max-w-xl text-[0.95rem] leading-relaxed text-zinc-300 max-[389px]:text-[0.85rem] max-[389px]:leading-snug sm:text-lg xl:text-xl [@media(max-height:480px)]:hidden"
+          >
             Isolamento térmico e acústico, proteção passiva, alpinismo e pintura industrial — executados
             com rigor técnico e excelência em cada etapa.
           </p>
 
-          <div data-hero-fade className="mt-10 flex flex-wrap gap-3">
-            <a href="#projects" className="btn btn-primary" data-magnetic="0.3">
-              <Roll>Conheça nossos projetos</Roll>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <div data-hero-fade className="mt-[clamp(1rem,4svh,2.5rem)] flex flex-wrap gap-2.5 max-[389px]:grid max-[389px]:grid-cols-2 sm:gap-3">
+            <a href="#projects" className="btn btn-primary max-sm:px-4 max-sm:py-3 max-sm:text-[0.8rem] max-[389px]:px-2 max-[389px]:text-[0.75rem]" data-magnetic="0.3">
+              {/* em telas bem estreitas o rótulo encurta para os dois botões caberem lado a lado */}
+              <Roll>
+                <span className="max-[389px]:hidden">Conheça nossos projetos</span>
+                <span className="min-[390px]:hidden">Nossos projetos</span>
+              </Roll>
+              <svg className="max-[389px]:hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M5 12h14m0 0l-6-6m6 6l-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </a>
-            <a href="#contact" className="btn btn-ghost" data-magnetic="0.3">
+            <a href="#contact" className="btn btn-ghost max-sm:px-4 max-sm:py-3 max-sm:text-[0.8rem] max-[389px]:px-2 max-[389px]:text-[0.75rem]" data-magnetic="0.3">
               <Roll>Pedir orçamento</Roll>
             </a>
           </div>
@@ -126,21 +137,22 @@ const Hero = () => {
 
       {/* Faixa de destaques */}
       <div data-hero-strip className="relative border-t border-line bg-ink-950/60 backdrop-blur-md">
-        <div className="container-x grid divide-line sm:grid-cols-3 sm:divide-x">
+        {/* Celular: 3 colunas compactas lado a lado (antes empilhava 3 linhas) */}
+        <div className="container-x grid grid-cols-3 divide-x divide-line">
           {features.map((f) => (
             <div
               key={f.title}
               data-hero-feature
-              className="flex items-center gap-4 border-b border-line py-5 last:border-b-0 sm:border-b-0 sm:px-8 sm:py-7 sm:first:pl-0"
+              className="flex flex-col items-start gap-2 px-3 py-[clamp(0.75rem,2.2svh,1.75rem)] first:pl-0 last:pr-0 sm:flex-row sm:items-center sm:gap-4 sm:px-8"
             >
-              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-500/10 text-brand-400 ring-1 ring-brand-500/30">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-500/10 text-brand-400 ring-1 ring-brand-500/30 max-[359px]:hidden sm:size-11">
+                <svg className="size-4 sm:size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   {f.icon}
                 </svg>
               </span>
               <div>
-                <p className="font-display text-xl font-bold tracking-wide text-white uppercase">{f.title}</p>
-                <p className="text-sm text-zinc-400">{f.text}</p>
+                <p className="font-display text-[0.95rem] leading-tight font-bold tracking-wide text-white uppercase sm:text-xl">{f.title}</p>
+                <p className="text-[0.7rem] leading-snug text-zinc-400 sm:text-sm">{f.text}</p>
               </div>
             </div>
           ))}
