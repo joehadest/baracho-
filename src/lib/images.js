@@ -17,6 +17,19 @@ export const responsive = (src, sizes = '100vw') => {
   }
 }
 
+/**
+ * Baixa e decodifica a mesma versão que o <img> responsivo escolheria (cache
+ * compartilhado), com limite de tempo para nunca segurar a interface.
+ */
+export const preloadImage = (src, sizes, timeout = 300) => {
+  const { src: url, srcSet, sizes: s } = responsive(src, sizes)
+  const img = new Image()
+  if (s) img.sizes = s
+  if (srcSet) img.srcset = srcSet
+  img.src = url
+  return Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, timeout))])
+}
+
 /** Tamanhos de exibição (CSS) usados em cada lugar do site */
 export const SIZES = {
   hero: '100vw',

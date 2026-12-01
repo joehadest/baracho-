@@ -1,11 +1,10 @@
 import { useCallback, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
 import { barachoProjects } from '../../data/barachoProjects'
 import { categoryLabel } from '../../data/projects'
-import { gsap, MQ, primeTransforms, useGSAP, viewTransition } from '../../lib/motion'
+import { gsap, MQ, primeTransforms, useGSAP } from '../../lib/motion'
 import SectionHeading from '../ui/SectionHeading'
 import { responsive, SIZES } from '../../lib/images'
-import Lightbox from '../ui/Lightbox'
+import Lightbox, { openLightbox } from '../ui/Lightbox'
 
 const items = barachoProjects
 const pad = (n) => String(n).padStart(2, '0')
@@ -122,14 +121,7 @@ const Featured = () => {
     { scope: root }
   )
 
-  const open = (index, e) => {
-    const img = e.currentTarget.querySelector('img')
-    if (img) img.style.viewTransitionName = 'lightbox-img'
-    viewTransition(() => {
-      if (img) img.style.viewTransitionName = ''
-      flushSync(() => setSelected(index))
-    })
-  }
+  const open = (index, e) => openLightbox(e.currentTarget.querySelector('img'), items[index].image, () => setSelected(index))
 
   return (
     <section ref={root} className="relative overflow-hidden bg-ink-950 py-24 sm:py-32 lg:flex lg:h-svh lg:flex-col lg:justify-center lg:py-0">
