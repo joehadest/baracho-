@@ -364,6 +364,24 @@
   animation-duration: 0.6s;
   animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
+/* Cards da galeria: nome de transição só durante a troca de filtro */
+html.vt-filter [data-project] {
+  view-transition-name: var(--vt-name);
+}
+
+/* Legenda do lightbox entra junto com a foto (sobe e aparece) */
+::view-transition-new(lightbox-caption) {
+  animation: vt-caption-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+::view-transition-old(lightbox-caption) {
+  animation: vt-fade-out 0.2s ease both;
+}
+@keyframes vt-caption-in {
+  from { opacity: 0; transform: translateY(14px); }
+}
+@keyframes vt-fade-out {
+  to { opacity: 0; }
+}
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.35s;

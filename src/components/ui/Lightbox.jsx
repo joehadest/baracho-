@@ -1,7 +1,22 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'react'
+import { flushSync } from 'react-dom'
 import { categoryLabel } from '../../data/projects'
-import { lockScroll } from '../../lib/motion'
-import { responsive, SIZES } from '../../lib/images'
+import { lockScroll, viewTransition } from '../../lib/motion'
+import { preloadImage, responsive, SIZES } from '../../lib/images'
+
+/**
+ * Abre o lightbox com a foto "voando" da miniatura (View Transitions).
+ * Antes, garante que a foto grande já está decodificada (no máx. 300 ms), para
+ * que imagem e legenda apareçam juntas, sem quadro vazio no meio.
+ */
+export const openLightbox = async (thumb, image, open) => {
+  await preloadImage(image, SIZES.lightbox)
+  if (thumb) thumb.style.viewTransitionName = 'lightbox-img'
+  viewTransition(() => {
+    if (thumb) thumb.style.viewTransitionName = ''
+    flushSync(open)
+  })
+}
 
 /**
  * Lightbox baseado no <dialog> nativo: foco preso, ESC e camada "top-layer"
@@ -23,7 +38,11 @@ const Lightbox = ({ items, index, onClose, onChange }) => {
     lockScroll(lockId, isOpen)
   }, [isOpen, lockId])
 
-  const go = (step) => onChange((index + step + items.length) % items.length)
+  // Trocar de foto também é uma transição: imagem e legenda trocam juntas
+  const go = (step) => {
+    const next = (index + step + items.length) % items.length
+    preloadImage(items[next].image, SIZES.lightbox).then(() => viewTransition(() => flushSync(() => onChange(next))))
+  }
 
   useEffect(() => {
     if (!isOpen) return
@@ -55,7 +74,7 @@ const Lightbox = ({ items, index, onClose, onChange }) => {
               style={{ viewTransitionName: 'lightbox-img' }}
               className="max-h-[72dvh] w-auto max-w-full rounded-2xl object-contain shadow-2xl ring-1 ring-line-strong"
             />
-            <figcaption className="animate-fade-up text-center [animation-delay:150ms]">
+            <figcaption className="text-center" style={{ viewTransitionName: 'lightbox-caption' }}>
               <span className="font-mono text-xs tracking-[0.2em] text-brand-400 uppercase">
                 {categoryLabel(item)} · {String(index + 1).padStart(2, '0')}/{String(items.length).padStart(2, '0')}
               </span>

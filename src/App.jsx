@@ -4,6 +4,7 @@ import Marquee from './components/Marquee/Marquee'
 import Manifesto from './components/Manifesto/Manifesto'
 import Featured from './components/Featured/Featured'
 import Services from './components/Services/Services'
+import Anatomy from './components/Anatomy/Anatomy'
 import About from './components/About/About'
 import Stats from './components/Stats/Stats'
 import Projects from './components/Projects/Projects'
@@ -27,6 +28,7 @@ function App() {
         <Manifesto />
         <Featured />
         <Services />
+        <Anatomy />
         <About />
         <Stats />
         <Projects />

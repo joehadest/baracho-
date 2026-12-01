@@ -5,18 +5,13 @@ const MIN_VISIBLE_MS = 1400
 
 const timeout = (ms) => new Promise((r) => setTimeout(r, ms))
 
-// Espera a foto do hero estar baixada e decodificada (com limite, para não travar)
+// Espera o pôster do hero (primeiro quadro do vídeo 3D) estar baixado e decodificado
 const heroReady = () => {
-  const img = document.querySelector('[data-hero-img]')
-  if (!img) return Promise.resolve()
-  const loaded = img.complete
-    ? Promise.resolve()
-    : new Promise((r) => {
-        img.addEventListener('load', r, { once: true })
-        img.addEventListener('error', r, { once: true })
-      })
-  const decoded = loaded.then(() => img.decode?.()).catch(() => {})
-  return Promise.race([decoded, timeout(3000)])
+  const src = document.querySelector('[data-hero-poster]')?.getAttribute('poster')
+  if (!src) return Promise.resolve()
+  const img = new Image()
+  img.src = src // já veio pelo <link rel="preload"> do index.html
+  return Promise.race([img.decode().catch(() => {}), timeout(3000)])
 }
 
 // Dois quadros: o navegador conclui o primeiro layout/pintura antes de animarmos

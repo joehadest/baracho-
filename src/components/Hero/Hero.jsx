@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { gsap, MQ, onIntroDone, SplitText, primeTransforms, useGSAP } from '../../lib/motion'
 import Roll from '../ui/Roll'
-import { responsive, SIZES } from '../../lib/images'
+import HeroVideo from './HeroVideo'
 
 const features = [
   {
@@ -71,17 +71,13 @@ const Hero = () => {
 
   return (
     <section ref={root} id="home" className="relative isolate flex min-h-svh flex-col overflow-hidden bg-ink-950 bg-noise">
-      {/* Foto de fundo */}
+      {/* Fundo: loop 3D renderizado no Blender */}
       <div data-hero-parallax className="absolute inset-0 -z-10">
         <div data-hero-media className="absolute inset-0 overflow-hidden">
-          <img
-            data-hero-img
-            {...responsive('/images/projects/alphinismo/alphinismo 1.jpg', SIZES.hero)}
-            alt=""
-            fetchPriority="high"
-            className="h-full w-full scale-105 object-cover object-[70%_center] opacity-70 grayscale-[35%]"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-ink-950 via-ink-950/85 to-ink-950/10" />
+          <div data-hero-img className="absolute inset-0 scale-105">
+            <HeroVideo />
+          </div>
+          <div className="absolute inset-0 bg-gradient-to-r from-ink-950 via-ink-950/75 to-ink-950/0" />
           <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-transparent to-ink-950/60" />
         </div>
         <div className="absolute inset-0 bg-blueprint opacity-60" />

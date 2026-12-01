@@ -4,7 +4,7 @@ import { gsap, MQ, ScrollTrigger, primeTransforms, useGSAP, viewTransition } fro
 import { allProjects, categoryLabel, projectFilters } from '../../data/projects'
 import SectionHeading from '../ui/SectionHeading'
 import { responsive, SIZES } from '../../lib/images'
-import Lightbox from '../ui/Lightbox'
+import Lightbox, { openLightbox } from '../ui/Lightbox'
 
 const Projects = () => {
   const [activeFilter, setActiveFilter] = useState('all')
@@ -42,26 +42,27 @@ const Projects = () => {
     { scope: root }
   )
 
-  // Filtro com View Transitions: cada card "desliza" para sua nova posição
+  // Filtro com View Transitions: cada card "desliza" para sua nova posição.
+  // Os nomes de transição dos cards só existem durante o filtro (classe no <html>);
+  // se ficassem sempre ativos, os cards passariam por cima do lightbox ao abri-lo.
   const changeFilter = (id) => {
     if (id === activeFilter) return
+    const html = document.documentElement
     const update = () => {
       flushSync(() => setActiveFilter(id))
       gsap.set('[data-project]', { autoAlpha: 1, y: 0 })
     }
+    html.classList.add('vt-filter')
     const vt = viewTransition(update)
-    if (vt) vt.finished.then(() => ScrollTrigger.refresh())
-    else ScrollTrigger.refresh()
+    const done = () => {
+      html.classList.remove('vt-filter')
+      ScrollTrigger.refresh()
+    }
+    if (vt) vt.finished.finally(done)
+    else done()
   }
 
-  const open = (index, e) => {
-    const img = e.currentTarget.querySelector('img')
-    img.style.viewTransitionName = 'lightbox-img'
-    viewTransition(() => {
-      img.style.viewTransitionName = ''
-      flushSync(() => setSelected(index))
-    })
-  }
+  const open = (index, e) => openLightbox(e.currentTarget.querySelector('img'), filtered[index].image, () => setSelected(index))
 
   return (
     <section ref={root} id="projects" className="relative scroll-mt-20 border-t border-line bg-ink-900 py-24 sm:py-32">
@@ -102,7 +103,7 @@ const Projects = () => {
               data-cursor="Ver"
               onClick={(e) => open(index, e)}
               className="group flex flex-col self-start text-left"
-              style={{ viewTransitionName: `project-${allProjects.indexOf(project)}` }}
+              style={{ '--vt-name': `project-${allProjects.indexOf(project)}` }}
             >
               <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-ink-850 ring-1 ring-line transition duration-500 group-hover:ring-brand-500/60">
                 <img

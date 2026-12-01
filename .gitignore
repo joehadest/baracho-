@@ -32,3 +32,8 @@ Thumbs.db
 # Cache
 .cache/
 .temp/
+
+# Blender: backups automáticos
+*.blend1
+# Blender: o .blend é recriado pelos scripts em blender/*.py
+*.blend
