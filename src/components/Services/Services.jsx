@@ -1,109 +1,124 @@
-import { useRef } from 'react'
-import { gsap, MQ, primeTransforms, useGSAP } from '../../lib/motion'
-import SectionHeading from '../ui/SectionHeading'
-import Roll from '../ui/Roll'
+import { useRef, useState } from 'react'
+import { gsap, MQ, primeTransforms, scrollToTarget, useGSAP } from '../../lib/motion'
+import { responsive } from '../../lib/images'
 
-// Holofote: passa a posição do mouse para o CSS (.spotlight)
-const trackPointer = (e) => {
-  const r = e.currentTarget.getBoundingClientRect()
-  e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`)
-  e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`)
-}
-
+/**
+ * Índice de serviços (estilo editorial). Cada linha leva ao formulário de
+ * contato já com o serviço selecionado (evento `baracho:service`).
+ * Imagens: fotos reais onde existem; renders do Blender (blender/servicos.py)
+ * para os serviços sem foto.
+ */
 const services = [
   {
     title: 'Isolamento Térmico',
     description: 'Isolamento de linhas, vasos, tanques, trocadores e permutadores industriais com materiais de alta performance.',
-    icon: (
-      <>
-        <path d="M12 2v4M12 18v4M6 12H2M22 12h-4M19.07 4.93l-2.83 2.83M7.76 16.24l-2.83 2.83M19.07 19.07l-2.83-2.83M7.76 7.76L4.93 4.93" />
-        <circle cx="12" cy="12" r="4" />
-      </>
-    ),
+    uses: ['Linhas', 'Vasos', 'Tanques', 'Trocadores'],
+    image: { src: '/images/servicos/isolamento-termico.webp' },
   },
   {
     title: 'Isolamento Acústico',
     description: 'Soluções eficientes para controle e redução de ruídos em ambientes, dutos e equipamentos industriais.',
-    icon: (
-      <>
-        <path d="M11 5L6 9H2v6h4l5 4V5z" />
-        <path d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
-      </>
-    ),
+    uses: ['Ambientes', 'Dutos', 'Equipamentos'],
+    image: { src: '/images/servicos/isolamento-acustico.webp' },
   },
   {
     title: 'Proteção Passiva',
     description: 'Proteção contra incêndio para estruturas metálicas e sistemas de segurança em plantas industriais.',
-    icon: (
-      <>
-        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-        <path d="M9 12l2 2 4-4" />
-      </>
-    ),
+    uses: ['Estruturas metálicas', 'Plantas industriais'],
+    image: { src: '/images/servicos/protecao-passiva.webp' },
   },
   {
     title: 'Alpinismo Industrial',
     description: 'Acesso por cordas para inspeção, limpeza, pintura e isolamento em altura com técnica e total segurança.',
-    icon: (
-      <>
-        <path d="M12 2v6" />
-        <circle cx="12" cy="11" r="3" />
-        <path d="M12 14v8M8 18l4-4 4 4" />
-      </>
-    ),
+    uses: ['Inspeção', 'Limpeza', 'Pintura', 'Isolamento'],
+    image: responsive('/images/projects/alphinismo/alphinismo 2.jpg', '320px'),
+    photo: true,
   },
   {
     title: 'Pintura Industrial',
     description: 'Jateamento abrasivo, tratamento anticorrosivo e pintura por pulverização em estruturas e equipamentos.',
-    icon: (
-      <>
-        <path d="M14.5 2L20 7.5 7.5 20H2v-5.5L14.5 2z" />
-        <path d="M13 3l6 6" />
-      </>
-    ),
+    uses: ['Jateamento', 'Anticorrosivo', 'Pulverização'],
+    image: responsive('/images/projects/pintura industrial/pintura industrial 2.jpg', '320px'),
+    photo: true,
   },
   {
     title: 'Solda e Caldeira',
     description: 'Serviços de solda de alta qualidade, montagem e manutenção de caldeiras, fornos e chaminés.',
-    icon: (
-      <>
-        <path d="M12 2c1 3 4 5 4 9a4 4 0 01-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z" />
-        <path d="M5 22h14" />
-      </>
-    ),
+    uses: ['Solda', 'Caldeiras', 'Fornos', 'Chaminés'],
+    image: responsive('/images/projects/solda e caldeira/serviço de solda e caldeira.jpg', '320px'),
+    photo: true,
   },
 ]
 
+const pad = (n) => String(n).padStart(2, '0')
+
+// Leva ao contato com o serviço já escolhido no formulário
+const requestQuote = (title) => {
+  window.dispatchEvent(new CustomEvent('baracho:service', { detail: title }))
+  scrollToTarget('#contact')
+}
+
+const Arrow = ({ className = '' }) => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <path d="M7 17L17 7M17 7H8M17 7v9" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+)
+
 const Services = () => {
   const root = useRef(null)
+  const previewRef = useRef(null)
+  const [hovered, setHovered] = useState(null)
+  const [open, setOpen] = useState(0) // acordeão (celular/tablet)
 
   useGSAP(
     () => {
       const mm = gsap.matchMedia()
+
       mm.add(MQ.motion, () => {
-        primeTransforms(root.current, '[data-service] > :not([data-service-bar]), [data-service-icon]')
-        gsap.from('[data-service] > :not([data-service-bar])', {
-          y: 60,
+        primeTransforms(root.current, '[data-sv-line], [data-sv-name], [data-sv-meta], [data-sv-head] > *')
+        gsap.from('[data-sv-head] > *', {
+          yPercent: 60,
           autoAlpha: 0,
-          duration: 1.3,
-          stagger: 0.05,
-          scrollTrigger: { trigger: '[data-services-grid]', start: 'top 80%', once: true },
-        })
-        gsap.from('[data-service-icon]', {
-          scale: 0,
-          rotate: -90,
+          stagger: 0.08,
           duration: 1.2,
-          ease: 'back.out(2)',
-          stagger: 0.09,
-          delay: 0.3,
-          scrollTrigger: { trigger: '[data-services-grid]', start: 'top 80%', once: true },
+          scrollTrigger: { trigger: root.current, start: 'top 75%', once: true },
         })
-        // A grade se "abre" de baixo para cima
-        gsap.fromTo(
-          '[data-services-grid]',
-          { clipPath: 'inset(12% 0% 0% 0% round 24px)' },
-          { clipPath: 'inset(0% 0% 0% 0% round 24px)', ease: 'none', scrollTrigger: { trigger: '[data-services-grid]', start: 'top 95%', end: 'top 45%', scrub: true } }
-        )
+        // cada linha: o fio desenha e o nome sobe de dentro da máscara
+        gsap.utils.toArray('[data-sv-row]', root.current).forEach((row) => {
+          const tl = gsap.timeline({ scrollTrigger: { trigger: row, start: 'top 88%', once: true } })
+          tl.from(row.querySelector('[data-sv-line]'), { scaleX: 0, duration: 1.2, ease: 'expo.inOut' })
+            .from(row.querySelector('[data-sv-name]'), { yPercent: 105, duration: 1.1 }, '<0.25')
+            .from(row.querySelectorAll('[data-sv-meta]'), { autoAlpha: 0, y: 16, stagger: 0.06, duration: 0.9 }, '<0.15')
+        })
+      })
+
+      // Cartão com a imagem segue o cursor (só mouse/trackpad em telas grandes)
+      mm.add(`${MQ.fine} and (min-width: 1024px)`, () => {
+        const card = previewRef.current
+        const list = root.current.querySelector('[data-sv-list]')
+        gsap.set(card, { xPercent: -50, yPercent: -50, scale: 0.6, autoAlpha: 0, rotate: -6 })
+        const xTo = gsap.quickTo(card, 'x', { duration: 0.6, ease: 'power3' })
+        const yTo = gsap.quickTo(card, 'y', { duration: 0.6, ease: 'power3' })
+        let lastX = 0
+        const onMove = (e) => {
+          const r = list.getBoundingClientRect()
+          const x = e.clientX - r.left
+          xTo(x)
+          yTo(e.clientY - r.top)
+          // inclina conforme a velocidade horizontal
+          gsap.to(card, { rotate: gsap.utils.clamp(-10, 10, (x - lastX) * 0.6), duration: 0.6, overwrite: 'auto' })
+          lastX = x
+        }
+        const show = () => gsap.to(card, { scale: 1, autoAlpha: 1, duration: 0.6, ease: 'expo.out' })
+        const hide = () => gsap.to(card, { scale: 0.6, autoAlpha: 0, rotate: -6, duration: 0.4, ease: 'power3.in' })
+        list.addEventListener('pointermove', onMove)
+        list.addEventListener('pointerenter', show)
+        list.addEventListener('pointerleave', hide)
+        return () => {
+          list.removeEventListener('pointermove', onMove)
+          list.removeEventListener('pointerenter', show)
+          list.removeEventListener('pointerleave', hide)
+        }
       })
     },
     { scope: root }
@@ -112,48 +127,167 @@ const Services = () => {
   return (
     <section ref={root} id="services" className="relative scroll-mt-20 border-t border-line bg-ink-900 py-24 sm:py-32">
       <div className="container-x">
-        <div className="grid gap-10 lg:grid-cols-[1fr_auto] lg:items-end">
-          <SectionHeading index="01" eyebrow="Serviços" title={<>O que fazemos <span className="text-brand-500">de melhor</span></>}>
-            Da especificação à execução em campo, entregamos soluções industriais completas com segurança e qualidade.
-          </SectionHeading>
-          <a href="#contact" className="btn btn-ghost self-start lg:self-end" data-magnetic="0.3">
-            <Roll>Solicitar visita técnica</Roll>
-          </a>
+        {/* Cabeçalho editorial */}
+        <div data-sv-head className="grid gap-8 lg:grid-cols-[1fr_minmax(0,24rem)] lg:items-end">
+          <h2 className="font-display text-[clamp(3.5rem,11vw,10rem)] leading-[0.82] font-extrabold tracking-tight text-white uppercase">
+            Serviços
+            <sup className="ml-2 align-top font-mono text-[0.14em] font-medium tracking-normal text-brand-500">({pad(services.length)})</sup>
+          </h2>
+          <div className="lg:pb-3">
+            <p className="text-lg leading-relaxed text-zinc-400">
+              Da especificação à execução em campo, entregamos soluções industriais completas com segurança e qualidade.
+            </p>
+            <a
+              href="#contact"
+              className="group mt-5 inline-flex items-center gap-2 border-b border-white/25 pb-1 text-sm font-semibold text-white transition-colors hover:border-brand-500 hover:text-brand-400"
+            >
+              Solicitar visita técnica
+              <Arrow className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </a>
+          </div>
         </div>
 
-        <div data-services-grid className="mt-16 grid gap-px overflow-hidden rounded-3xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
-          {services.map((service, i) => (
-            <article
-              key={service.title}
-              data-service
-              onPointerMove={trackPointer}
-              className="spotlight group relative flex flex-col bg-ink-900 p-8 transition-colors duration-500 hover:bg-ink-850 sm:p-10"
-            >
-              <span data-service-bar className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-brand-500 transition-transform duration-700 ease-(--ease-out-expo) group-hover:scale-x-100" />
+        {/* Índice */}
+        <div data-sv-list className="group/list relative mt-16 sm:mt-20">
+          <ul>
+            {services.map((s, i) => {
+              const isOpen = open === i
+              return (
+                <li
+                  key={s.title}
+                  data-sv-row
+                  onPointerEnter={() => setHovered(i)}
+                  className="relative transition-opacity duration-500 lg:group-hover/list:opacity-30 lg:hover:opacity-100!"
+                >
+                  <span data-sv-line className="absolute inset-x-0 top-0 h-px origin-left bg-line-strong" />
 
-              <div className="flex items-start justify-between">
-                <span className="font-mono text-sm text-zinc-500">{String(i + 1).padStart(2, '0')}</span>
-                <span data-service-icon className="grid size-14 place-items-center rounded-2xl border border-line-strong text-zinc-300 transition-colors duration-500 group-hover:border-brand-500 group-hover:bg-brand-500 group-hover:text-white">
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    {service.icon}
-                  </svg>
-                </span>
-              </div>
+                  {/* Desktop: linha inteira leva ao orçamento do serviço */}
+                  <button
+                    type="button"
+                    onClick={() => requestQuote(s.title)}
+                    className="group/row hidden w-full grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,20rem)_3.5rem] items-center gap-6 py-7 text-left lg:grid"
+                  >
+                    <span data-sv-meta className="font-mono text-sm text-zinc-500 transition-colors group-hover/row:text-brand-400">
+                      {pad(i + 1)}
+                    </span>
+                    <span className="overflow-hidden">
+                      <span
+                        data-sv-name
+                        className="block font-display text-[clamp(2.5rem,4.6vw,4.75rem)] leading-[0.95] font-bold tracking-tight text-white uppercase transition-[color,translate] duration-500 ease-(--ease-out-expo) group-hover/row:translate-x-4 group-hover/row:text-brand-500"
+                      >
+                        {s.title}
+                      </span>
+                    </span>
+                    <span data-sv-meta className="text-sm leading-relaxed text-zinc-400">
+                      {s.description}
+                      <span className="mt-3 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[0.68rem] tracking-[0.14em] text-zinc-500 uppercase">
+                        {s.uses.map((u) => (
+                          <span key={u}>/ {u}</span>
+                        ))}
+                      </span>
+                    </span>
+                    <span
+                      data-sv-meta
+                      className="grid size-14 place-items-center justify-self-end rounded-full border border-line-strong text-white transition-[rotate,background-color,border-color] duration-500 group-hover/row:rotate-45 group-hover/row:border-brand-500 group-hover/row:bg-brand-500"
+                    >
+                      <Arrow />
+                    </span>
+                  </button>
 
-              <h3 className="mt-14 font-display text-3xl font-bold text-white uppercase">{service.title}</h3>
-              <p className="mt-3 flex-1 leading-relaxed text-zinc-400">{service.description}</p>
+                  {/* Celular/tablet: acordeão */}
+                  <div className="lg:hidden">
+                    <button
+                      type="button"
+                      onClick={() => setOpen(isOpen ? -1 : i)}
+                      aria-expanded={isOpen}
+                      className="flex w-full items-center gap-4 py-5 text-left"
+                    >
+                      <span data-sv-meta className={`w-7 font-mono text-xs transition-colors ${isOpen ? 'text-brand-400' : 'text-zinc-500'}`}>
+                        {pad(i + 1)}
+                      </span>
+                      <span className="min-w-0 flex-1 overflow-hidden">
+                        <span
+                          data-sv-name
+                          className={`block font-display text-[clamp(1.75rem,7.5vw,3.25rem)] leading-[0.95] font-bold tracking-tight uppercase transition-colors ${
+                            isOpen ? 'text-brand-500' : 'text-white'
+                          }`}
+                        >
+                          {s.title}
+                        </span>
+                      </span>
+                      <span
+                        data-sv-meta
+                        className={`grid size-10 shrink-0 place-items-center rounded-full border transition-[rotate,background-color,border-color,color] duration-500 ${
+                          isOpen ? 'rotate-45 border-brand-500 bg-brand-500 text-white' : 'border-line-strong text-zinc-300'
+                        }`}
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                        </svg>
+                      </span>
+                    </button>
+                    <div
+                      className={`grid transition-[grid-template-rows,opacity] duration-500 ease-(--ease-out-expo) ${
+                        isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <div className="grid gap-5 pb-7 sm:grid-cols-[minmax(0,15rem)_1fr] sm:items-start sm:gap-8 sm:pl-11">
+                          <img
+                            {...s.image}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                            className={`aspect-[16/10] w-full rounded-2xl object-cover ring-1 ring-line sm:aspect-[4/5] ${s.photo ? 'grayscale-[25%]' : ''}`}
+                          />
+                          <div>
+                            <p className="leading-relaxed text-zinc-400">{s.description}</p>
+                            <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[0.68rem] tracking-[0.14em] text-zinc-500 uppercase">
+                              {s.uses.map((u) => (
+                                <span key={u}>/ {u}</span>
+                              ))}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => requestQuote(s.title)}
+                              className="mt-5 inline-flex items-center gap-2 border-b border-brand-500 pb-1 text-sm font-semibold text-white"
+                            >
+                              Pedir orçamento deste serviço
+                              <Arrow className="size-4 text-brand-400" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+          <span className="block h-px bg-line-strong" />
 
-              <a
-                href="#contact"
-                className="mt-8 inline-flex items-center gap-2 self-start text-sm font-semibold text-zinc-300 transition-colors hover:text-brand-400"
-              >
-                Solicitar orçamento
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true">
-                  <path d="M5 12h14m0 0l-6-6m6 6l-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </a>
-            </article>
-          ))}
+          {/* Cartão flutuante com a imagem do serviço (desktop) */}
+          <div
+            ref={previewRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0 z-10 hidden aspect-[4/5] w-[19rem] overflow-hidden rounded-2xl bg-ink-950 shadow-[0_40px_80px_-20px_rgb(0_0_0/0.8)] ring-1 ring-white/10 lg:block"
+          >
+            {services.map((s, i) => (
+              <img
+                key={s.title}
+                {...s.image}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className={`absolute inset-0 h-full w-full object-cover transition-[opacity,scale] duration-700 ease-(--ease-out-expo) ${
+                  hovered === i ? 'scale-100 opacity-100' : 'scale-110 opacity-0'
+                } ${s.photo ? 'grayscale-[25%] contrast-[1.05]' : ''}`}
+              />
+            ))}
+            <span className="absolute bottom-3 left-3 rounded-full bg-ink-950/70 px-3 py-1 font-mono text-[0.62rem] tracking-[0.18em] text-zinc-300 uppercase backdrop-blur">
+              {hovered !== null && `${pad(hovered + 1)} · ${services[hovered].title}`}
+            </span>
+          </div>
         </div>
       </div>
     </section>

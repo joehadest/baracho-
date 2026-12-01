@@ -71,6 +71,15 @@ const Contact = () => {
   const [form, setForm] = useState(emptyForm)
   const formRef = useRef(null)
 
+  // Vindo do índice de serviços: já deixa o serviço escolhido no formulário
+  useEffect(() => {
+    const onPick = (e) => {
+      if (serviceOptions.includes(e.detail)) setForm((f) => ({ ...f, service: e.detail }))
+    }
+    window.addEventListener('baracho:service', onPick)
+    return () => window.removeEventListener('baracho:service', onPick)
+  }, [])
+
   // A borda animada só gira quando o formulário está visível
   useEffect(() => {
     const el = formRef.current

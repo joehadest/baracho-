@@ -7,6 +7,7 @@ recriado a cada execução, então o script é a fonte da verdade.
 | --- | --- | --- |
 | `anatomia.py` | Seção "Anatomia do isolamento térmico" (scroll) | 144 quadros PNG com fundo transparente |
 | `hero.py` | Fundo em vídeo do topo do site (loop de 7 s) | 168 quadros PNG 1920×1080 |
+| `servicos.py` | Imagens do índice de Serviços (proteção passiva e isolamento acústico) | 2 PNG 1000×1250 → `public/images/servicos/*.webp` |
 
 ## Gerar de novo
 
