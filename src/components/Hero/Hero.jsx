@@ -21,10 +21,11 @@ const features = [
   },
 ]
 
+// Duas linhas fechadas. O tamanho acompanha a coluna (cqi) para a primeira
+// nunca quebrar no meio — o corredor 3D fica no vão entre o título e o texto.
 const lines = [
-  { text: 'Soluções' },
-  { text: 'industriais com' },
-  { text: 'segurança', accent: true },
+  { text: 'Soluções industriais' },
+  { text: 'com ', accent: 'segurança.' },
 ]
 
 const Hero = () => {
@@ -34,125 +35,127 @@ const Hero = () => {
     () => {
       const mm = gsap.matchMedia()
 
-      mm.add(MQ.motion, () => {
-        const split = SplitText.create('[data-hero-line]', { type: 'chars', charsClass: 'hero-char' })
+      // No celular a abertura é por palavra e sem blur: menos camadas na GPU.
+      const build = (fine) => {
+        const split = SplitText.create('[data-hero-line]', {
+          type: fine ? 'chars' : 'words',
+          charsClass: 'hero-char',
+          wordsClass: 'hero-char',
+        })
+        const pieces = fine ? split.chars : split.words
         primeTransforms(root.current, '.hero-char, [data-hero-fade], [data-hero-media], [data-hero-img], [data-hero-feature], [data-hero-parallax], [data-hero-content], [data-hero-strip]')
 
-        gsap.set(split.chars, { yPercent: 115, rotate: 6 })
-        gsap.set('[data-hero-fade]', { autoAlpha: 0, y: 30 })
-        gsap.set('[data-hero-media]', { clipPath: 'inset(18% 22% 18% 22% round 28px)' })
-        gsap.set('[data-hero-img]', { scale: 1.35 })
-        gsap.set('[data-hero-feature]', { autoAlpha: 0, y: 40 })
+        gsap.set(pieces, { yPercent: 115, rotate: fine ? 6 : 0 })
+        gsap.set('[data-hero-fade]', { autoAlpha: 0, y: fine ? 28 : 16 })
+        gsap.set('[data-hero-img]', { scale: fine ? 1.28 : 1.08 })
+        gsap.set('[data-hero-feature]', { autoAlpha: 0, y: fine ? 28 : 12 })
+        if (fine) gsap.set('[data-hero-media]', { clipPath: 'inset(14% 14% 14% 14% round 28px)' })
 
         const intro = gsap.timeline({ paused: true })
+        if (fine) {
+          intro.to('[data-hero-media]', { clipPath: 'inset(0% 0% 0% 0% round 0px)', duration: 1.6, ease: 'expo.inOut' })
+        }
         intro
-          .to('[data-hero-media]', { clipPath: 'inset(0% 0% 0% 0% round 0px)', duration: 1.8, ease: 'expo.inOut' })
-          .to('[data-hero-img]', { scale: 1.08, duration: 2.4, ease: 'expo.out' }, '<0.2')
-          .to(split.chars, { yPercent: 0, rotate: 0, duration: 1.2, stagger: 0.022 }, '<0.55')
-          .to('[data-hero-fade]', { autoAlpha: 1, y: 0, duration: 1, stagger: 0.1 }, '<0.35')
-          .to('[data-hero-feature]', { autoAlpha: 1, y: 0, duration: 1, stagger: 0.08 }, '<0.2')
+          .to('[data-hero-img]', { scale: 1.05, duration: fine ? 2.2 : 1.4, ease: 'expo.out' }, fine ? '<0.15' : 0)
+          .to(pieces, { yPercent: 0, rotate: 0, duration: fine ? 1.15 : 0.8, stagger: fine ? 0.018 : 0.04 }, fine ? '<0.45' : 0.05)
+          .to('[data-hero-fade]', { autoAlpha: 1, y: 0, duration: 0.8, stagger: 0.08 }, '<0.25')
+          .to('[data-hero-feature]', { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.06 }, '<0.1')
 
         onIntroDone(() => intro.play())
 
-        // Saída cinematográfica ao rolar: foto aproxima, texto sobe e desfoca
         const out = gsap.timeline({
           scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom top', scrub: true },
         })
         out
-          .to('[data-hero-parallax]', { yPercent: 18, ease: 'none' }, 0)
-          .to('[data-hero-content]', { yPercent: -35, autoAlpha: 0, filter: 'blur(6px)', ease: 'none' }, 0)
-          .to('[data-hero-strip]', { yPercent: 60, autoAlpha: 0, ease: 'none' }, 0)
+          .to('[data-hero-parallax]', { yPercent: fine ? 12 : 6, ease: 'none' }, 0)
+          .to(
+            '[data-hero-content]',
+            { yPercent: fine ? -18 : -8, autoAlpha: 0, ...(fine ? { filter: 'blur(6px)' } : {}), ease: 'none' },
+            0
+          )
+          .to('[data-hero-strip]', { autoAlpha: 0, ease: 'none' }, 0)
 
         return () => split.revert()
-      })
+      }
+
+      mm.add(`${MQ.motion} and (min-width: 1024px)`, () => build(true))
+      mm.add(`${MQ.motion} and (max-width: 1023px)`, () => build(false))
     },
     { scope: root }
   )
 
   return (
-    <section ref={root} id="home" className="relative isolate flex min-h-svh flex-col overflow-hidden bg-ink-950 bg-noise">
-      {/* Fundo: loop 3D renderizado no Blender */}
+    <section ref={root} id="home" className="relative isolate flex min-h-svh flex-col overflow-hidden bg-ink-950">
+      {/* Fundo: loop 3D. A câmera anda no centro do rack, então o véu escurece a base (onde fica o texto) e deixa o corredor livre. */}
       <div data-hero-parallax className="absolute inset-0 -z-10">
         <div data-hero-media className="absolute inset-0 overflow-hidden">
           <div data-hero-img className="absolute inset-0 scale-105">
             <HeroVideo />
           </div>
-          <div className="absolute inset-0 bg-gradient-to-r from-ink-950 via-ink-950/75 to-ink-950/0" />
-          <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-transparent to-ink-950/60" />
         </div>
-        <div className="absolute inset-0 bg-blueprint opacity-60" />
-        <div className="absolute -bottom-40 -left-40 size-[36rem] rounded-full bg-brand-600/25 blur-[120px]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_20%,rgb(11_11_13/0.45)_100%)]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-ink-950 from-8% via-ink-950/75 via-[42%] to-transparent to-[72%]" />
+        <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-ink-950/80 to-transparent" />
       </div>
 
-      {/*
-        Tudo cabe numa tela só, em qualquer aparelho: tamanhos e espaçamentos
-        acompanham a ALTURA da tela (svh), não só a largura.
-      */}
-      <div data-hero-content className="container-x flex flex-1 flex-col justify-center pt-[calc(4.75rem+2.5svh)] pb-[clamp(1rem,4svh,3.5rem)]">
-        <div className="max-w-4xl">
-          <p data-hero-fade className="eyebrow max-[389px]:gap-2 max-[389px]:text-[0.65rem] max-[389px]:tracking-[0.14em] max-[389px]:before:w-5">Desde 2013 · Serviços industriais</p>
+      <div data-hero-content className="container-x relative flex flex-1 flex-col justify-end pt-[max(6.25rem,calc(env(safe-area-inset-top)+4.75rem))] pb-6 sm:pt-28 sm:pb-12 lg:pb-16">
+        <div className="grid items-end gap-5 sm:gap-8 xl:grid-cols-12 xl:gap-x-16">
+          <div className="@container xl:col-span-7">
+            <p data-hero-fade className="eyebrow max-sm:gap-2 max-sm:text-[0.68rem] max-sm:tracking-[0.14em] max-sm:before:w-5">
+              <span className="min-[360px]:hidden">Desde 2013</span>
+              <span className="hidden min-[360px]:inline">Desde 2013 · Serviços industriais</span>
+            </p>
 
-          <h1 className="mt-[clamp(0.75rem,2.5svh,1.75rem)] font-display text-[clamp(2.4rem,min(11.5vw,11svh),8.5rem)] leading-[0.86] font-extrabold tracking-tight text-white uppercase">
-            {lines.map((line) => (
-              <span key={line.text} className="line-clip block">
-                <span data-hero-line className={`block ${line.accent ? 'text-brand-500' : ''}`}>
-                  {line.text}
-                  {line.accent && <span className="text-white">.</span>}
+            <h1 className="mt-3 font-display text-[clamp(2.35rem,14.2vw,3.4rem)] leading-[0.88] font-extrabold tracking-tight text-white uppercase sm:mt-5 sm:text-[clamp(2.75rem,7.6vw,4.75rem)] sm:leading-[0.9] xl:text-[clamp(2.15rem,11.5cqi,6.25rem)]">
+              {lines.map((line) => (
+                <span key={line.text + (line.accent ?? '')} className="line-clip block">
+                  <span data-hero-line className="block text-balance sm:text-nowrap">
+                    {line.text}
+                    {line.accent && <span className="text-brand-500">{line.accent}</span>}
+                  </span>
                 </span>
-              </span>
-            ))}
-          </h1>
+              ))}
+            </h1>
+          </div>
 
-          <p
-            data-hero-fade
-            className="mt-[clamp(0.75rem,3svh,2rem)] max-w-xl text-[0.95rem] leading-relaxed text-zinc-300 max-[389px]:text-[0.85rem] max-[389px]:leading-snug sm:text-lg xl:text-xl [@media(max-height:480px)]:hidden"
-          >
-            Isolamento térmico e acústico, proteção passiva, alpinismo e pintura industrial — executados
-            com rigor técnico e excelência em cada etapa.
-          </p>
+          <div className="max-w-xl xl:col-span-5 xl:justify-self-end xl:pb-2">
+            <p data-hero-fade className="text-[0.95rem] leading-snug text-zinc-200 sm:text-lg sm:leading-relaxed">
+              Isolamento térmico e acústico, proteção passiva, alpinismo e pintura industrial — executados
+              com rigor técnico e excelência em cada etapa.
+            </p>
 
-          <div data-hero-fade className="mt-[clamp(1rem,4svh,2.5rem)] flex flex-wrap gap-2.5 max-[389px]:grid max-[389px]:grid-cols-2 sm:gap-3">
-            <a href="#projects" className="btn btn-primary max-sm:px-4 max-sm:py-3 max-sm:text-[0.8rem] max-[389px]:px-2 max-[389px]:text-[0.75rem]" data-magnetic="0.3">
-              {/* em telas bem estreitas o rótulo encurta para os dois botões caberem lado a lado */}
-              <Roll>
-                <span className="max-[389px]:hidden">Conheça nossos projetos</span>
-                <span className="min-[390px]:hidden">Nossos projetos</span>
-              </Roll>
-              <svg className="max-[389px]:hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M5 12h14m0 0l-6-6m6 6l-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </a>
-            <a href="#contact" className="btn btn-ghost max-sm:px-4 max-sm:py-3 max-sm:text-[0.8rem] max-[389px]:px-2 max-[389px]:text-[0.75rem]" data-magnetic="0.3">
-              <Roll>Pedir orçamento</Roll>
-            </a>
+            <div data-hero-fade className="mt-5 flex flex-col gap-2.5 sm:mt-8 sm:flex-row sm:gap-3">
+              <a href="#projects" className="btn btn-primary min-h-12 w-full sm:w-auto" data-magnetic="0.3">
+                <Roll>Conheça nossos projetos</Roll>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M5 12h14m0 0l-6-6m6 6l-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </a>
+              <a href="#contact" className="btn btn-ghost min-h-12 w-full sm:w-auto" data-magnetic="0.3">
+                <Roll>Pedir orçamento</Roll>
+              </a>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Indicador de rolagem */}
-      <div data-hero-fade className="pointer-events-none absolute right-6 bottom-36 hidden flex-col items-center gap-4 lg:flex xl:right-10">
-        <span className="font-mono text-[0.65rem] tracking-[0.3em] text-zinc-500 uppercase [writing-mode:vertical-rl]">Role</span>
-        <span className="scroll-cue relative h-16 w-px overflow-hidden bg-line-strong" />
-      </div>
-
-      {/* Faixa de destaques */}
-      <div data-hero-strip className="relative border-t border-line bg-ink-950/60 backdrop-blur-md">
-        {/* Celular: 3 colunas compactas lado a lado (antes empilhava 3 linhas) */}
+      {/* Faixa de prova. No celular só os três títulos, lado a lado; a descrição entra a partir do sm. */}
+      <div data-hero-strip className="relative border-t border-line bg-ink-950 pb-[env(safe-area-inset-bottom)]">
         <div className="container-x grid grid-cols-3 divide-x divide-line">
           {features.map((f) => (
             <div
               key={f.title}
               data-hero-feature
-              className="flex flex-col items-start gap-2 px-3 py-[clamp(0.75rem,2.2svh,1.75rem)] first:pl-0 last:pr-0 sm:flex-row sm:items-center sm:gap-4 sm:px-8"
+              className="flex items-center justify-center px-2 py-3 text-center sm:justify-start sm:px-8 sm:py-6 sm:text-left sm:first:pl-0 sm:last:pr-0 lg:py-7"
             >
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-500/10 text-brand-400 ring-1 ring-brand-500/30 max-[359px]:hidden sm:size-11">
-                <svg className="size-4 sm:size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <span className="mr-4 hidden size-11 shrink-0 place-items-center rounded-full bg-brand-500/10 text-brand-400 ring-1 ring-brand-500/30 sm:grid">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   {f.icon}
                 </svg>
               </span>
-              <div>
-                <p className="font-display text-[0.95rem] leading-tight font-bold tracking-wide text-white uppercase sm:text-xl">{f.title}</p>
-                <p className="text-[0.7rem] leading-snug text-zinc-400 sm:text-sm">{f.text}</p>
+              <div className="min-w-0">
+                <p className="font-display text-[0.72rem] leading-tight font-bold tracking-wide text-white uppercase min-[380px]:text-sm sm:text-xl">{f.title}</p>
+                <p className="mt-1.5 hidden text-sm leading-snug text-zinc-400 sm:block">{f.text}</p>
               </div>
             </div>
           ))}
