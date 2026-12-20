@@ -1,3 +1,4 @@
+import { Slashes } from '../ui/Identity'
 import { useRef } from 'react'
 import { gsap, MQ, ScrollTrigger, primeTransforms, useGSAP } from '../../lib/motion'
 
@@ -7,23 +8,17 @@ const items = [
   'Proteção Passiva',
   'Alpinismo Industrial',
   'Pintura Industrial',
-  'Solda e Caldeira',
+  'Solda e caldeiraria',
   'Refratário',
-  'Estrutura Metálica',
+  'Estruturas Metálicas',
 ]
-
-const Star = ({ className }) => (
-  <svg width="18" height="18" viewBox="0 0 24 24" className={className} aria-hidden="true">
-    <path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z" fill="currentColor" />
-  </svg>
-)
 
 const Row = ({ hidden, star }) => (
   <ul className="flex shrink-0 items-center" aria-hidden={hidden || undefined}>
     {items.map((item) => (
-      <li key={item} className="flex items-center gap-8 pr-8 font-display text-2xl font-bold tracking-wide whitespace-nowrap uppercase sm:text-4xl">
+      <li key={item} className="flex items-center gap-8 pr-8 font-display text-2xl font-semibold tracking-wide whitespace-nowrap uppercase sm:text-4xl">
         {item}
-        <Star className={star} />
+        <span className={star}><Slashes /></span>
       </li>
     ))}
   </ul>
@@ -53,6 +48,8 @@ const Marquee = () => {
         let direction = 1
         // Fora da tela as faixas ficam pausadas (não gastam CPU à toa)
         const play = (self) => loops.forEach((loop) => (self.isActive ? loop.resume() : loop.pause()))
+        const boostLoops = loops.map((loop) => gsap.quickTo(loop, 'timeScale', { duration: 0.26, ease: 'power2.out' }))
+        const reset = gsap.delayedCall(0.2, () => boostLoops.forEach((to) => to(direction))).pause()
         const st = ScrollTrigger.create({
           trigger: root.current,
           start: 'top bottom',
@@ -62,11 +59,9 @@ const Marquee = () => {
           onUpdate: (self) => {
             const v = self.getVelocity()
             if (self.direction !== direction) direction = self.direction
-            const boost = gsap.utils.clamp(1, 7, 1 + Math.abs(v) / 220)
-            loops.forEach((loop) => {
-              gsap.to(loop, { timeScale: direction * boost, duration: 0.2, overwrite: true })
-              gsap.to(loop, { timeScale: direction, duration: 1.2, delay: 0.2, ease: 'power2.out' })
-            })
+            const boost = gsap.utils.clamp(1, 4.5, 1 + Math.abs(v) / 380)
+            boostLoops.forEach((to) => to(direction * boost))
+            reset.restart(true)
           },
         })
 
@@ -81,14 +76,14 @@ const Marquee = () => {
   )
 
   return (
-    <div ref={root} className="relative z-10 -my-6 overflow-hidden py-16 sm:py-24">
-      <div data-band="b" className="absolute inset-x-[-10%] top-1/2 -translate-y-1/2 [--tilt:2deg] [rotate:var(--tilt)] border-y border-line-strong bg-ink-900 py-4 text-zinc-500">
+    <div ref={root} className="relative z-10 overflow-hidden bg-[linear-gradient(to_bottom,#0b0c0e_50%,var(--color-paper)_50%)] py-14 sm:py-20">
+      <div data-band="b" className="absolute inset-x-[-10%] top-1/2 -translate-y-1/2 [--tilt:2deg] [rotate:var(--tilt)] border-y border-line-strong bg-ink-900 py-3 text-zinc-400">
         <div data-track className="flex w-max">
           <Row hidden star="text-brand-500" />
           <Row hidden star="text-brand-500" />
         </div>
       </div>
-      <div data-band="a" className="relative mx-[-10%] [--tilt:-2deg] [rotate:var(--tilt)] border-y border-brand-700 bg-brand-500 py-4 text-white shadow-[0_30px_60px_-20px_rgb(0_0_0/0.8)]">
+      <div data-band="a" className="relative mx-[-10%] [--tilt:-2deg] [rotate:var(--tilt)] border-y border-brand-700 bg-brand-500 py-3 text-white">
         <div data-track className="flex w-max">
           <Row star="text-ink-950" />
           <Row hidden star="text-ink-950" />

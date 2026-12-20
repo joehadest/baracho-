@@ -8,6 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "images": "node scripts/optimize-images.mjs",
+    "field-images": "node scripts/field-images.mjs",
+    "studio": "node scripts/studio.mjs",
     "sequence": "node scripts/build-sequence.mjs"
   },
   "dependencies": {

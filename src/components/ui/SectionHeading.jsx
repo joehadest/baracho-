@@ -17,7 +17,7 @@ const SectionHeading = ({ index, eyebrow, title, children, align = 'left', class
         primeTransforms(root.current, '[data-sh-eyebrow], [data-sh-text]')
 
         gsap.from('[data-sh-eyebrow]', { autoAlpha: 0, x: -24, duration: 1, scrollTrigger: trigger })
-        gsap.from('[data-sh-text]', { autoAlpha: 0, y: 24, duration: 1.2, delay: 0.35, scrollTrigger: trigger })
+        if (root.current.querySelector('[data-sh-text]')) gsap.from('[data-sh-text]', { autoAlpha: 0, y: 24, duration: 1.2, delay: 0.35, scrollTrigger: trigger })
 
         const split = SplitText.create('[data-sh-title]', {
           type: 'lines',
@@ -41,16 +41,16 @@ const SectionHeading = ({ index, eyebrow, title, children, align = 'left', class
   )
 
   return (
-    <div ref={root} className={`${centered ? 'mx-auto max-w-3xl text-center' : 'max-w-3xl'} ${className}`}>
+    <div ref={root} className={`${centered ? 'mx-auto max-w-3xl text-center' : 'max-w-4xl'} ${className}`}>
       <span data-sh-eyebrow className="eyebrow">
-        {index && <span className="text-zinc-500">{index}</span>}
+        {index && <span className="opacity-80">{index}</span>}
         {eyebrow}
       </span>
-      <h2 data-sh-title className="heading-xl mt-5 text-white">
+      <h2 data-sh-title className="heading-xl mt-5">
         {title}
       </h2>
       {children && (
-        <p data-sh-text className={`mt-6 text-lg leading-relaxed text-zinc-400 ${centered ? 'mx-auto max-w-2xl' : 'max-w-2xl'}`}>
+        <p data-sh-text className={`mt-6 text-lg leading-relaxed opacity-80 ${centered ? 'mx-auto max-w-2xl' : 'max-w-2xl'}`}>
           {children}
         </p>
       )}

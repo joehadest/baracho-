@@ -2,16 +2,16 @@
 <html lang="pt-BR" class="scroll-locked">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/images/logo/BARACHO.png" />
+    <link rel="icon" type="image/png" href="/images/logo/simbolo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0b0b0d" />
     <meta name="color-scheme" content="dark" />
-    <meta name="description" content="Baracho Soluções e Serviços - Isolamento térmico e acústico, proteção passiva, alpinismo e pintura industrial desde 2013." />
+    <meta name="description" content="Baracho Soluções e Serviços · Isolamento térmico e acústico, proteção passiva, alpinismo e pintura industrial desde 2013." />
     <meta property="og:title" content="Baracho Soluções e Serviços" />
     <meta property="og:description" content="Isolamento térmico e acústico, proteção passiva, alpinismo e pintura industrial desde 2013." />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="/images/banners/banner.png" />
-    <title>Baracho Soluções e Serviços - Excelência Industrial</title>
+    <title>Baracho | Isolamento térmico e serviços industriais</title>
 
     <!-- Fontes hospedadas no próprio site: sem conexões extras e baixadas em paralelo com o JS -->
     <link rel="preload" as="font" type="font/woff2" href="/fonts/barlow-condensed-latin-800-normal.woff2" crossorigin />
@@ -21,6 +21,7 @@
     <link rel="preload" as="font" type="font/woff2" href="/fonts/barlow-latin-600-normal.woff2" crossorigin />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/jetbrains-mono-latin-400-normal.woff2" crossorigin />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/jetbrains-mono-latin-500-normal.woff2" crossorigin />
+    <link rel="preload" as="image" imagesrcset="/images/estudio/tubo-sm.webp 760w, /images/estudio/tubo.webp 1700w" imagesizes="(max-width: 760px) 100vw, 67vw" fetchpriority="high" />
     <!-- Pôster do vídeo 3D do hero (mesma regra de largura do HeroVideo.jsx) -->
     <link rel="preload" as="image" href="/video/hero/poster-960.webp" media="(max-width: 1023px)" fetchpriority="high" />
     <link rel="preload" as="image" href="/video/hero/poster-1920.webp" media="(min-width: 1024px)" fetchpriority="high" />
@@ -51,7 +52,7 @@
       #preloader .pl-panel { position: absolute; left: 0; right: 0; height: 50%; background: #0b0b0d; }
       #preloader .pl-top { top: 0; }
       #preloader .pl-bottom { bottom: 0; }
-      #preloader .pl-redline { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #e31e24; }
+      #preloader .pl-redline { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #e31e24; opacity: .35; }
       #preloader .pl-center { position: absolute; inset: 0; display: grid; place-items: center; }
       #preloader .pl-stack { display: flex; flex-direction: column; align-items: center; }
       #preloader .pl-clip { overflow: hidden; }
@@ -61,12 +62,12 @@
       #preloader .pl-foot { position: absolute; left: 0; right: 0; bottom: 2rem; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 1rem; max-width: 88rem; margin: 0 auto; }
       @media (min-width: 640px) { #preloader .pl-foot { padding: 0 1.5rem; } }
       @media (min-width: 1024px) { #preloader .pl-foot { padding: 0 2.5rem; } }
-      #preloader .pl-since { margin: 0; font: 400 .75rem "JetBrains Mono", ui-monospace, monospace; letter-spacing: .2em; text-transform: uppercase; color: #71717a; animation: pl-rise .9s cubic-bezier(.16,1,.3,1) .2s both; }
+      #preloader .pl-since { margin: 0; font: 400 .75rem "JetBrains Mono", ui-monospace, monospace; letter-spacing: .2em; text-transform: uppercase; color: #a1a1aa; animation: pl-rise .9s cubic-bezier(.16,1,.3,1) .2s both; }
       #preloader .pl-count { margin: 0; font-size: clamp(3.75rem, 9vw, 6rem); line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; animation: pl-rise .9s cubic-bezier(.16,1,.3,1) .2s both; }
       #preloader .pl-count > span:last-child { color: #e31e24; }
-      #preloader .pl-num { counter-reset: pct var(--pl-pct); animation: pl-count 3.2s cubic-bezier(.2,.7,.3,1) .1s both; }
+      #preloader .pl-num { counter-reset: pct var(--pl-pct); animation: pl-count 2s cubic-bezier(.2,.7,.3,1) .1s both; }
       #preloader .pl-num::before { content: counter(pct, decimal-leading-zero); }
-      #preloader .pl-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #e31e24; transform-origin: left; animation: pl-bar 3.2s cubic-bezier(.2,.7,.3,1) .1s both; }
+      #preloader .pl-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #e31e24; transform-origin: left; animation: pl-bar 2s cubic-bezier(.2,.7,.3,1) .1s both; }
       @keyframes pl-rise { from { transform: translateY(110%); } }
       @keyframes pl-count { from { --pl-pct: 0; } to { --pl-pct: 88; } }
       @keyframes pl-bar { from { transform: scaleX(0); } to { transform: scaleX(.88); } }
@@ -94,6 +95,15 @@
       <div class="pl-bar" data-bar></div>
     </div>
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:40rem;margin:12vh auto;padding:2rem;color:#eee;font:1.2rem/1.55 Barlow,sans-serif">
+        <img src="/images/logo/simbolo.png" alt="" width="54" />
+        <h1>Baracho Soluções e Serviços</h1>
+        <p>Isolamento térmico e acústico, proteção passiva, acesso por cordas e pintura industrial em todo o Brasil.</p>
+        <p>Para pedir um orçamento, ligue para <a style="color:white" href="tel:+5584999263052">(84) 99926-3052</a>
+          ou escreva para <a style="color:white" href="mailto:comercial@barachorn.com">comercial@barachorn.com</a>.</p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

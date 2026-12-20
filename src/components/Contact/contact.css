@@ -1,0 +1,37 @@
+.contact { background: var(--color-paper); color: var(--color-graphite); }
+.contact-layout { display: grid; gap: 3rem; }
+.contact h2 { max-width: 5em; }
+.contact [data-sh-text] { max-width: 26rem; font-size: clamp(1.1rem,1.4vw,1.45rem); line-height: 1.5; }
+.contact-details { font-style: normal; display: grid; gap: 1.6rem; margin-top: clamp(2rem,4vw,5rem); }
+.contact-details .technical { color: var(--color-slate); display: block; margin-bottom: .75rem; }
+.contact-details div a { display: block; width: fit-content; max-width: 100%; font-weight: 500; font-size: clamp(1.3rem, 2vw, 2.3rem); line-height: 1.46; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.contact-details a:hover, .contact-details .text-link { color: var(--color-brand-600); }
+.contact-details .text-link { width: fit-content; border-bottom: 1px solid; }
+.quote-form { color: white; padding: clamp(1.35rem, 3.9vw, 4.75rem); display: grid; grid-template-columns: minmax(0,1fr); gap: 1.65rem; border-radius: 3px; }
+.contact-field { display: grid; gap: .55rem; font-weight: 500; font-size: .9rem; min-width: 0; }
+.contact-field :is(input,textarea,select) {
+  display: block;
+  border-bottom: 1px solid #777;
+  padding: .6rem 0 .8rem;
+  width: 100%;
+  min-width: 0;
+  outline: none;
+  font-weight: 400;
+  font-size: 1rem;
+  transition: border-color .3s;
+}
+.contact-field :is(input,textarea,select):focus { border-color: white; box-shadow: 0 1px white; }
+.contact-field :is(input,textarea,select):user-invalid { border-color: var(--color-brand-400); }
+.contact-field :is(input,textarea)::placeholder, .contact-field select:invalid { color: #a5a7ab; opacity: 1; }
+.contact-field textarea { resize: vertical; min-height: 6rem; }
+.contact-field select { appearance: none; padding-right: 1.75rem; }
+.contact-field option { background: var(--color-ink-900); color: white; }
+.contact-field svg { position: absolute; top: .75rem; right: .15rem; pointer-events: none; }
+.quote-form .btn { justify-content: space-between; gap: .75rem; padding-inline: clamp(1rem,2vw,2rem); }
+@media (min-width:1024px) {
+  .contact-layout { grid-template-columns: .88fr 1.12fr; gap: 7%; align-items: center; }
+}
+@media (max-width:480px) {
+  .quote-form { margin-inline: calc(-1 * var(--gutter)); padding: 2.4rem var(--gutter); border-radius: 0; }
+  .contact { padding-bottom: 0; }
+}

@@ -6,6 +6,7 @@ recriado a cada execução, então o script é a fonte da verdade.
 | Script | Onde aparece | Saída |
 | --- | --- | --- |
 | `anatomia.py` | Seção "Anatomia do isolamento térmico" (scroll) | 144 quadros PNG com fundo transparente |
+| `estudio.py` | Peças 3D em primeiro plano no carrossel do Hero (`tubo`, `perfil`, `mosquetao`) | 3 PNG com transparência → `public/images/estudio/*.webp` |
 | `hero.py` | Fundo em vídeo do topo do site (loop de 7 s) | 168 quadros PNG 1920×1080 |
 | `servicos.py` | Imagens do índice de Serviços (proteção passiva e isolamento acústico) | 2 PNG 1000×1250 → `public/images/servicos/*.webp` |
 
@@ -15,6 +16,10 @@ recriado a cada execução, então o script é a fonte da verdade.
 # Anatomia (~7 min numa RTX 3060 Ti)
 blender --background --factory-startup --python blender/anatomia.py -- <pasta-quadros>
 npm run sequence -- <pasta-quadros> anatomia      # -> public/sequences/anatomia
+
+# Estúdio do hero (tubo, perfil e mosquetão)
+blender --background --factory-startup --python blender/estudio.py -- .temp/estudio
+npm run studio -- .temp/estudio                   # -> public/images/estudio/*.webp
 
 # Hero (~45 min: a névoa volumétrica pesa)
 blender --background --factory-startup --python blender/hero.py -- <pasta-quadros>

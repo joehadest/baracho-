@@ -1,100 +1,117 @@
 /**
- * Player de sequência de imagens num <canvas> (técnica "scroll-scrub" da Apple).
- *
- * - Escolhe a versão do quadro pelo tamanho da tela (d = desktop, m = celular).
- * - Carrega em ordem progressiva (1 a cada 8, depois 4, 2, 1): com poucos
- *   quadros baixados a animação já funciona, e vai ficando mais fluida.
- * - Se o quadro pedido ainda não chegou, desenha o mais próximo disponível.
+ * Quadros WebP com uma amostra fixa a cada 12 imagens e uma janela móvel.
+ * Limita downloads simultâneos e referências a imagens decodificadas mesmo
+ * quando se atravessa a seção de uma vez, por exemplo, pelo menu.
  */
-export const createSequence = ({ name, frames, canvas, background = '#0b0b0d' }) => {
+export const createSequence = ({ name, frames, canvas, background = '#0b0b0d', still = false }) => {
   const ctx = canvas.getContext('2d', { alpha: false })
-  const variant = Math.min(window.innerWidth, window.innerHeight * 1.2) < 700 ? 'm' : 'd'
+  const mobile = Math.min(window.innerWidth, window.innerHeight * 1.2) < 700
+  const variant = mobile ? 'm' : 'd'
   const url = (i) => `/sequences/${name}/${variant}/${String(i + 1).padStart(4, '0')}.webp`
-  const imgs = new Array(frames)
-  let current = 0
-  let started = false
+  const images = new Map()
+  const loading = new Map()
+  const failed = new Set()
+  const anchors = Array.from({ length: Math.ceil(frames / 12) }, (_, i) => i * 12)
+  anchors.push(frames - 1)
+  let frame = 0
+  let direction = 1
+  let active = false
   let destroyed = false
-
-  const nearest = (i) => {
-    for (let d = 0; d < frames; d++) {
-      if (imgs[i - d]?.ready) return imgs[i - d]
-      if (imgs[i + d]?.ready) return imgs[i + d]
-    }
-    return null
-  }
+  let wanted = new Set()
+  let painted = -1
+  let raf = 0
 
   const paint = () => {
-    const entry = nearest(current)
-    const { width: w, height: h } = canvas
-    ctx.fillStyle = background
-    ctx.fillRect(0, 0, w, h)
-    if (!entry) return
-    const { img } = entry
-    const s = Math.min(w / img.naturalWidth, h / img.naturalHeight) // "contain"
-    const dw = img.naturalWidth * s
-    const dh = img.naturalHeight * s
-    ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh)
-  }
-
-  const resize = () => {
-    const r = canvas.getBoundingClientRect()
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    canvas.width = Math.max(1, Math.round(r.width * dpr))
-    canvas.height = Math.max(1, Math.round(r.height * dpr))
-    paint()
-  }
-
-  const order = () => {
-    // primeiro e último quadros, depois 1 a cada 8, 4, 2 e o resto
-    const seen = new Set([0, frames - 1])
-    const out = [0, frames - 1]
-    for (const stride of [8, 4, 2, 1]) {
-      for (let i = 0; i < frames; i += stride) {
-        if (seen.has(i)) continue
-        seen.add(i)
-        out.push(i)
-      }
+    raf = 0
+    if (destroyed || !ctx) return
+    let nearest = -1
+    for (const i of images.keys()) {
+      if (nearest < 0 || Math.abs(i - frame) < Math.abs(nearest - frame)) nearest = i
     }
-    return out
+    if (nearest < 0 || nearest === painted) return
+    const img = images.get(nearest)
+    const { width, height } = canvas
+    const size = Math.min(width, height)
+    ctx.fillStyle = background
+    ctx.fillRect(0, 0, width, height)
+    ctx.drawImage(img, (width - size) / 2, (height - size) / 2, size, size)
+    painted = nearest
   }
 
-  const load = (only) => {
-    if (started && !only) return
-    started = true
-    for (const i of only ?? order()) {
-      if (imgs[i]) continue
+  const schedulePaint = () => { if (!raf) raf = requestAnimationFrame(paint) }
+
+  const pump = () => {
+    if (!active || destroyed) return
+    for (const i of wanted) {
+      if (loading.size >= 4) break
+      if (images.has(i) || loading.has(i) || failed.has(i)) continue
       const img = new Image()
       img.decoding = 'async'
-      const entry = { img, ready: false }
-      imgs[i] = entry
+      loading.set(i, img)
       img.onload = () => {
-        if (destroyed) return
-        entry.ready = true
-        // redesenha se este quadro está mais perto do pedido do que o atual
-        if (Math.abs(i - current) <= 8) paint()
+        loading.delete(i)
+        if (wanted.has(i)) {
+          images.set(i, img)
+          schedulePaint()
+        }
+        pump()
+      }
+      img.onerror = () => {
+        failed.add(i)
+        loading.delete(i)
+        pump()
       }
       img.src = url(i)
     }
   }
 
-  /** p de 0 a 1 */
-  const seek = (p) => {
-    const next = Math.round(Math.min(1, Math.max(0, p)) * (frames - 1))
-    if (next === current) return
-    current = next
-    paint()
+  const request = () => {
+    if (!active) return
+    wanted = new Set([frame])
+    if (!still) {
+      const include = (i) => { if (i >= 0 && i < frames) wanted.add(i) }
+      include(frame + direction)
+      anchors.forEach(include)
+      for (let d = 1; d <= 12; d++) {
+        include(frame + d * direction)
+        if (d <= 5) include(frame - d * direction)
+      }
+    }
+    for (const i of images.keys()) {
+      if (!wanted.has(i)) images.delete(i)
+    }
+    pump()
+    schedulePaint()
   }
 
   return {
-    load,
-    seek,
-    resize,
-    get frame() {
-      return current
+    load() {
+      if (active || destroyed) return
+      active = true
+      request()
     },
-    destroy: () => {
+    resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const size = Math.min(mobile ? 600 : 960, Math.round(canvas.clientWidth * dpr))
+      if (!size || (canvas.width === size && canvas.height === size)) return
+      canvas.width = canvas.height = size
+      painted = -1
+      schedulePaint()
+    },
+    seek(progress) {
+      const next = Math.round(Math.min(1, Math.max(0, progress)) * (frames - 1))
+      if (next === frame) return
+      direction = Math.sign(next - frame)
+      frame = next
+      request()
+    },
+    get frame() { return frame },
+    destroy() {
       destroyed = true
-      imgs.forEach((e) => e && (e.img.onload = null))
+      cancelAnimationFrame(raf)
+      loading.forEach((img) => { img.onload = img.onerror = null })
+      loading.clear()
+      images.clear()
     },
   }
 }

@@ -62,21 +62,23 @@ export const lockScroll = (key, locked) => {
 
 /** Rola até um seletor/elemento/número usando o Lenis quando disponível. */
 // O Lenis já respeita o scroll-margin-top das seções (scroll-mt-20), então offset padrão = 0
-export const scrollToTarget = (target, { offset = 0 } = {}) => {
+export const scrollToTarget = (target, options = {}) => {
+  const { offset = 0, duration = 1.1, immediate = false, onComplete } = options
   if (locks.size) {
-    pending = [target, { offset }]
+    pending = [target, options]
     return
   }
   if (lenis) {
-    lenis.scrollTo(target, { offset, force: true, duration: 1.4 })
+    lenis.scrollTo(target, { offset, force: true, duration, immediate, onComplete })
     return
   }
-  if (typeof target === 'number') {
-    window.scrollTo({ top: target, behavior: reducedMotion() ? 'auto' : 'smooth' })
-    return
+  const behavior = reducedMotion() || immediate ? 'instant' : 'smooth'
+  if (typeof target === 'number') window.scrollTo({ top: target + offset, behavior })
+  else {
+    const el = typeof target === 'string' ? document.querySelector(target) : target
+    el?.scrollIntoView({ behavior })
   }
-  const el = typeof target === 'string' ? document.querySelector(target) : target
-  el?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' })
+  onComplete?.()
 }
 
 /* ---------- Intro (preloader → hero) ---------- */

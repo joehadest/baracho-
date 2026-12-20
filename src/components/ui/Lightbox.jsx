@@ -1,5 +1,6 @@
-import { useEffect, useId, useLayoutEffect, useRef } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { Arrow } from './Identity'
 import { categoryLabel } from '../../data/projects'
 import { lockScroll, viewTransition } from '../../lib/motion'
 import { preloadImage, responsive, SIZES } from '../../lib/images'
@@ -9,8 +10,11 @@ import { preloadImage, responsive, SIZES } from '../../lib/images'
  * Antes, garante que a foto grande já está decodificada (no máx. 300 ms), para
  * que imagem e legenda apareçam juntas, sem quadro vazio no meio.
  */
+let openRequest = 0
 export const openLightbox = async (thumb, image, open) => {
+  const request = ++openRequest
   await preloadImage(image, SIZES.lightbox)
+  if (request !== openRequest || !thumb?.isConnected || document.querySelector("dialog[open]")) return
   if (thumb) thumb.style.viewTransitionName = 'lightbox-img'
   viewTransition(() => {
     if (thumb) thumb.style.viewTransitionName = ''
@@ -25,8 +29,11 @@ export const openLightbox = async (thumb, image, open) => {
 const Lightbox = ({ items, index, onClose, onChange }) => {
   const dialogRef = useRef(null)
   const lockId = useId()
-  const isOpen = index !== null && index !== undefined
-  const item = isOpen ? items[index] : null
+  const [failed, setFailed] = useState(null)
+  const item = items[index]
+  const isOpen = Boolean(item)
+  const request = useRef(0)
+  const touch = useRef(null)
 
   // useLayoutEffect: o showModal() precisa acontecer dentro do flushSync da
   // View Transition, para que a foto "voe" da miniatura até o lightbox.
@@ -35,17 +42,28 @@ const Lightbox = ({ items, index, onClose, onChange }) => {
     if (!dialog) return
     if (isOpen && !dialog.open) dialog.showModal()
     if (!isOpen && dialog.open) dialog.close()
-    lockScroll(lockId, isOpen)
+    if (!isOpen) return
+    lockScroll(lockId, true)
+    return () => {
+      request.current++
+      lockScroll(lockId, false)
+    }
   }, [isOpen, lockId])
 
   // Trocar de foto também é uma transição: imagem e legenda trocam juntas
   const go = (step) => {
     const next = (index + step + items.length) % items.length
-    preloadImage(items[next].image, SIZES.lightbox).then(() => viewTransition(() => flushSync(() => onChange(next))))
+    const token = ++request.current
+    preloadImage(items[next].image, SIZES.lightbox).then(() => {
+      if (token !== request.current || !dialogRef.current?.open) return
+      viewTransition(() => {
+        if (token === request.current && dialogRef.current?.open) flushSync(() => onChange(next))
+      })
+    })
   }
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen || items.length < 2) return
     const onKey = (e) => {
       if (e.key === 'ArrowLeft') go(-1)
       if (e.key === 'ArrowRight') go(1)
@@ -57,64 +75,52 @@ const Lightbox = ({ items, index, onClose, onChange }) => {
   return (
     <dialog
       ref={dialogRef}
+      data-lenis-prevent
       onClose={onClose}
-      onClick={(e) => e.target === dialogRef.current && onClose()}
+      onClick={(e) => { if (e.target === dialogRef.current) onClose() }}
       aria-label={item ? item.title : 'Visualização do projeto'}
-      className="m-0 h-dvh max-h-none w-screen max-w-none bg-transparent p-4 text-white backdrop:bg-ink-950/90 backdrop:backdrop-blur-md open:grid open:place-items-center sm:p-10"
+      className="lightbox"
     >
       {item && (
         <>
-          <figure
-            key={item.image}
-            className="flex max-h-full w-full max-w-5xl flex-col items-center gap-5"
-          >
-            <img
-              {...responsive(item.image, SIZES.lightbox)}
-              alt={item.title}
-              style={{ viewTransitionName: 'lightbox-img' }}
-              className="max-h-[72dvh] w-auto max-w-full rounded-2xl object-contain shadow-2xl ring-1 ring-line-strong"
-            />
-            <figcaption className="text-center" style={{ viewTransitionName: 'lightbox-caption' }}>
-              <span className="font-mono text-xs tracking-[0.2em] text-brand-400 uppercase">
-                {categoryLabel(item)} · {String(index + 1).padStart(2, '0')}/{String(items.length).padStart(2, '0')}
-              </span>
-              <h3 className="mt-2 font-display text-3xl font-bold uppercase">{item.title}</h3>
-              {item.description && <p className="mt-1 text-zinc-400">{item.description}</p>}
+          <figure key={item.image}
+            onTouchStart={(e) => { touch.current = e.touches.length === 1 ? e.touches[0] : null }}
+            onTouchEnd={(e) => {
+              if (!touch.current || items.length < 2) return
+              const dx = e.changedTouches[0].clientX - touch.current.clientX
+              const dy = e.changedTouches[0].clientY - touch.current.clientY
+              if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx > 0 ? -1 : 1)
+              touch.current = null
+            }}>
+            {failed === item.image ? (
+              <div className="grid place-items-center gap-4 text-center">
+                <p>Não foi possível carregar a foto.</p>
+                <button className="btn btn-primary" onClick={() => setFailed(null)}>Tentar novamente</button>
+              </div>
+            ) : (
+              <img {...responsive(item.image, SIZES.lightbox)} alt={item.title}
+                onError={() => setFailed(item.image)} style={{ viewTransitionName: 'lightbox-img' }} />
+            )}
+            <figcaption aria-live="polite" style={{ viewTransitionName: 'lightbox-caption' }}>
+              <span className="technical text-muted">{item.location || categoryLabel(item)}</span>
+              <h3 className="mt-2 text-2xl leading-tight font-semibold sm:text-3xl">{item.title}</h3>
+              {item.description && <p className="mt-2 text-zinc-300">{item.description}</p>}
             </figcaption>
           </figure>
-
-          <button
-            onClick={onClose}
-            aria-label="Fechar"
-            className="fixed top-4 right-4 grid size-12 place-items-center rounded-full border border-line-strong bg-ink-900/80 transition hover:border-brand-500 hover:bg-brand-500 sm:top-6 sm:right-6"
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-          </button>
-
-          {items.length > 1 && (
-            <>
-              <button
-                onClick={() => go(-1)}
-                aria-label="Anterior"
-                className="fixed top-1/2 left-3 grid size-12 -translate-y-1/2 place-items-center rounded-full border border-line-strong bg-ink-900/80 transition hover:border-brand-500 hover:bg-brand-500 sm:left-6 sm:size-14"
-              >
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-              <button
-                onClick={() => go(1)}
-                aria-label="Próximo"
-                className="fixed top-1/2 right-3 grid size-12 -translate-y-1/2 place-items-center rounded-full border border-line-strong bg-ink-900/80 transition hover:border-brand-500 hover:bg-brand-500 sm:right-6 sm:size-14"
-              >
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M9 18l6-6-6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-            </>
-          )}
+          <div className="lightbox-controls">
+            <span className="technical" aria-live="polite">{String(index + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}</span>
+            {items.length > 1 && (
+              <>
+                <button onClick={() => go(-1)} aria-label="Anterior" className="circle"><Arrow direction="left" /></button>
+                <button onClick={() => go(1)} aria-label="Próximo" className="circle"><Arrow /></button>
+              </>
+            )}
+            <button onClick={onClose} aria-label="Fechar" className="circle ml-4" autoFocus>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="1.6" />
+              </svg>
+            </button>
+          </div>
         </>
       )}
     </dialog>

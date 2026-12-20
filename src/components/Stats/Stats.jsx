@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 
+const now = new Date()
+const anniversary = new Date(now.getFullYear(), 1, 22)
+const years = now.getFullYear() - 2013 - Number(now < anniversary)
 const stats = [
-  { value: 12, suffix: '+', label: 'Anos de experiência' },
+  { value: years, suffix: '', label: 'Anos em campo' },
   { value: 100, suffix: '+', label: 'Projetos concluídos' },
-  { value: 100, suffix: '+', label: 'Clientes satisfeitos' },
+  { value: 100, suffix: '+', label: 'Clientes atendidos' },
   { value: 10, suffix: '', label: 'Áreas de atuação' },
 ]
 
@@ -33,7 +36,7 @@ const Counter = ({ value, suffix, run }) => {
   return (
     <span className="tabular-nums">
       {count}
-      <span className="text-brand-500">{suffix}</span>
+      <span className="text-brand-600">{suffix}</span>
     </span>
   )
 }
@@ -59,24 +62,19 @@ const Stats = () => {
   }, [])
 
   return (
-    <section ref={ref} className="relative isolate overflow-hidden border-y border-line bg-ink-900 bg-noise">
-      <div className="absolute inset-0 -z-10 bg-blueprint opacity-70" />
-      <div className="absolute top-1/2 left-1/2 -z-10 h-64 w-[60rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-600/15 blur-[100px]" />
-
-      <div className="container-x grid grid-cols-2 lg:grid-cols-4">
-        {stats.map((stat, i) => (
-          <div
-            key={stat.label}
-            className={`reveal flex flex-col gap-3 py-12 sm:py-16 ${i % 2 === 1 ? 'border-l border-line pl-6 sm:pl-10' : ''} ${
-              i > 0 ? 'lg:border-l lg:border-line lg:pl-10' : ''
-            } ${i < 2 ? 'border-b border-line lg:border-b-0' : ''}`}
-          >
-            <span className="font-display text-6xl leading-none font-extrabold text-white sm:text-7xl xl:text-8xl">
-              <Counter value={stat.value} suffix={stat.suffix} run={visible} />
-            </span>
-            <span className="font-mono text-xs tracking-[0.18em] text-zinc-400 uppercase">{stat.label}</span>
-          </div>
-        ))}
+    <section ref={ref} aria-label="Baracho em números" className="bg-paper text-graphite">
+      <div className="container-x">
+        <dl className="grid grid-cols-2 gap-y-10 border-t border-black/25 pt-12 pb-(--section) lg:grid-cols-4 lg:pt-16">
+          {stats.map((stat) => (
+            <div key={stat.label} className="reveal flex flex-col-reverse gap-4 even:pl-3 lg:even:pl-0">
+              <dt className="technical text-slate max-sm:text-[.62rem]">{stat.label}</dt>
+              <dd className="font-display text-[clamp(4rem,10vw,11rem)] leading-[.9] font-bold tracking-[-.035em]">
+                <span aria-hidden="true"><Counter value={stat.value} suffix={stat.suffix} run={visible} /></span>
+                <span className="sr-only">{stat.value}{stat.suffix}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
   )
