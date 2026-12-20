@@ -6,6 +6,8 @@ import SectionHeading from '../ui/SectionHeading'
 import { responsive, SIZES } from '../../lib/images'
 import Lightbox, { openLightbox } from '../ui/Lightbox'
 
+const pad = (n) => String(n).padStart(2, '0')
+
 const Projects = () => {
   const [activeFilter, setActiveFilter] = useState('all')
   const [selected, setSelected] = useState(null)
@@ -30,11 +32,11 @@ const Projects = () => {
       const mm = gsap.matchMedia()
       mm.add(MQ.motion, () => {
         primeTransforms(root.current, '[data-project]')
-        gsap.set('[data-project]', { autoAlpha: 0, y: 70 })
+        gsap.set('[data-project]', { autoAlpha: 0, y: 56 })
         const triggers = ScrollTrigger.batch('[data-project]', {
           start: 'top 92%',
           once: true,
-          onEnter: (batch) => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 1.2, stagger: 0.08, overwrite: true }),
+          onEnter: (batch) => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 1.1, stagger: 0.06, overwrite: true }),
         })
         return () => triggers.forEach((t) => t.kill())
       })
@@ -42,9 +44,7 @@ const Projects = () => {
     { scope: root }
   )
 
-  // Filtro com View Transitions: cada card "desliza" para sua nova posição.
-  // Os nomes de transição dos cards só existem durante o filtro (classe no <html>);
-  // se ficassem sempre ativos, os cards passariam por cima do lightbox ao abri-lo.
+  // Filtro com View Transitions: cada card desliza para sua nova posição
   const changeFilter = (id) => {
     if (id === activeFilter) return
     const html = document.documentElement
@@ -65,68 +65,95 @@ const Projects = () => {
   const open = (index, e) => openLightbox(e.currentTarget.querySelector('img'), filtered[index].image, () => setSelected(index))
 
   return (
-    <section ref={root} id="projects" className="relative scroll-mt-20 border-t border-line bg-ink-900 py-24 sm:py-32">
+    <section ref={root} id="projects" className="relative scroll-mt-20 border-t border-line bg-ink-950 py-24 sm:py-32">
       <div className="container-x">
-        <SectionHeading index="03" eyebrow="Portfólio" title={<>Nossos <span className="text-brand-500">projetos</span></>}>
-          Obras e serviços executados em plataformas, indústrias e edificações. Filtre por especialidade e
-          clique para ampliar.
-        </SectionHeading>
+        <div className="flex flex-wrap items-end justify-between gap-8">
+          <SectionHeading
+            index="04"
+            eyebrow="Acervo técnico"
+            title={
+              <>
+                Catálogo de <span className="text-brand-500">execuções</span>
+              </>
+            }
+          >
+            Especialidades aplicadas em plataformas offshore, plantas químicas, caldeiras e estruturas industriais.
+            Filtre por frente de serviço e clique para ampliar.
+          </SectionHeading>
 
-        {/* Filtros */}
-        <div className="reveal no-scrollbar -mx-4 mt-12 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:px-0" role="toolbar" aria-label="Filtrar projetos">
+          <p className="font-mono text-[0.68rem] tracking-[0.2em] text-zinc-500 uppercase tabular-nums">
+            Exibindo <span className="text-white">{pad(filtered.length)}</span> / {pad(allProjects.length)} registros
+          </p>
+        </div>
+
+        {/* Barra de filtros arquitetônica (sem pílulas genéricas) */}
+        <div
+          className="reveal no-scrollbar -mx-4 mt-12 flex gap-1 overflow-x-auto border-y border-line px-4 sm:mx-0 sm:flex-wrap sm:px-0"
+          role="toolbar"
+          aria-label="Filtrar projetos por especialidade"
+        >
           {filters.map((filter) => {
             const active = activeFilter === filter.id
             return (
               <button
                 key={filter.id}
+                type="button"
                 onClick={() => changeFilter(filter.id)}
                 aria-pressed={active}
-                className={`flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium whitespace-nowrap transition-all duration-300 ${
-                  active
-                    ? 'border-brand-500 bg-brand-500 text-white'
-                    : 'border-line-strong text-zinc-400 hover:border-white/40 hover:text-white'
+                className={`relative flex shrink-0 items-baseline gap-2 px-3.5 py-3.5 text-xs font-medium tracking-[0.06em] whitespace-nowrap uppercase transition-colors ${
+                  active ? 'text-white' : 'text-zinc-500 hover:text-zinc-200'
                 }`}
               >
-                {filter.label}
-                <span className={`font-mono text-[0.7rem] ${active ? 'text-white/70' : 'text-zinc-600'}`}>{counts[filter.id]}</span>
+                <span>{filter.label}</span>
+                <span className={`font-mono text-[0.62rem] tabular-nums ${active ? 'text-brand-400' : 'text-zinc-600'}`}>
+                  {pad(counts[filter.id])}
+                </span>
+                <span
+                  className={`absolute inset-x-0 bottom-0 h-0.5 origin-left bg-brand-500 transition-transform duration-400 ease-(--ease-out-expo) ${
+                    active ? 'scale-x-100' : 'scale-x-0'
+                  }`}
+                />
               </button>
             )
           })}
         </div>
 
-        {/* Galeria */}
-        <div className="mt-10 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-3 xl:grid-cols-4">
+        {/* Galeria com enquadramento 2:3 preservando integralmente os cartões verticais */}
+        <div className="mt-10 grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-3 xl:grid-cols-4">
           {filtered.map((project, index) => (
             <button
               key={project.image}
+              type="button"
               data-project
               data-cursor="Ver"
               onClick={(e) => open(index, e)}
               className="group flex flex-col self-start text-left"
               style={{ '--vt-name': `project-${allProjects.indexOf(project)}` }}
             >
-              <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-ink-850 ring-1 ring-line transition duration-500 group-hover:ring-brand-500/60">
+              <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[2px] border border-line bg-ink-900 transition-colors duration-500 group-hover:border-brand-500/70">
                 <img
                   {...responsive(project.image, SIZES.grid)}
                   alt={project.title}
                   loading="lazy"
                   decoding="async"
-                  className="h-full w-full object-cover transition duration-700 ease-(--ease-out-expo) group-hover:scale-105"
+                  className="h-full w-full object-cover object-center transition-transform duration-700 ease-(--ease-out-expo) group-hover:scale-[1.04]"
                 />
-                <span className="absolute top-3 right-3 grid size-10 scale-75 place-items-center rounded-full bg-brand-500 text-white opacity-0 shadow-lg transition duration-500 group-hover:scale-100 group-hover:opacity-100">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <span className="absolute top-2.5 right-2.5 grid size-8 place-items-center rounded-[2px] border border-white/15 bg-ink-950/80 text-white opacity-0 backdrop-blur-sm transition duration-400 group-hover:opacity-100">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </span>
               </div>
-              <div className="mt-3 sm:mt-4">
-                <span className="font-mono text-[0.6rem] tracking-[0.18em] text-brand-400 uppercase sm:text-[0.68rem]">
-                  {categoryLabel(project)}
-                </span>
-                <h3 className="font-display text-lg leading-tight font-bold text-white uppercase transition-colors group-hover:text-brand-400 sm:text-2xl">
+
+              <div className="mt-3.5 border-t border-line pt-3">
+                <div className="flex items-center justify-between gap-2 font-mono text-[0.6rem] tracking-[0.18em] uppercase sm:text-[0.64rem]">
+                  <span className="text-brand-400">{categoryLabel(project)}</span>
+                  <span className="text-zinc-600 tabular-nums">{pad(index + 1)}</span>
+                </div>
+                <h3 className="mt-1 font-display text-lg leading-[1.02] font-bold text-white uppercase transition-colors group-hover:text-brand-400 sm:text-2xl">
                   {project.title}
                 </h3>
-                <p className="mt-1 line-clamp-2 hidden text-sm text-zinc-400 sm:block">{project.description}</p>
+                <p className="mt-1.5 line-clamp-2 hidden text-sm leading-snug text-zinc-500 sm:block">{project.description}</p>
               </div>
             </button>
           ))}

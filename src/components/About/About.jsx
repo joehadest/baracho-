@@ -1,29 +1,28 @@
 import { useRef } from 'react'
 import { gsap, MQ, primeTransforms, useGSAP } from '../../lib/motion'
 import SectionHeading from '../ui/SectionHeading'
-import { responsive, SIZES } from '../../lib/images'
 
 const pillars = [
   {
-    title: 'Nossa História',
-    text: 'Desde 2013, a Baracho Soluções e Serviços tem sido referência em serviços industriais, construindo um legado de confiança e excelência.',
+    title: 'Trajetória',
+    text: 'Fundada em fevereiro de 2013 em Natal (RN), a Baracho construiu sua reputação direto no chão de fábrica — atendendo paradas programadas e contratos contínuos em refinarias, usinas, estaleiros e plantas industriais.',
   },
   {
-    title: 'Nossa Missão',
-    text: 'Ser líder nacional em serviços industriais, com foco em excelência, eficiência e proteção ambiental.',
+    title: 'Missão',
+    text: 'Executar serviços de isolamento, proteção passiva, alpinismo, pintura e caldeiraria com precisão técnica, segurança de equipe e eficiência energética real para a planta do cliente.',
   },
   {
-    title: 'Nossa Visão',
-    text: 'Ser referência em qualidade, inovação e sustentabilidade no setor industrial.',
+    title: 'Visão',
+    text: 'Consolidar-se como referência nacional em engenharia de campo, reconhecida pela disciplina operacional, durabilidade das montagens e respeito absoluto às pessoas e ao meio ambiente.',
   },
 ]
 
 const values = [
   'Amar a Deus acima de tudo',
   'Excelência em produtos e serviços',
-  'Inovação constante',
+  'Inovação constante em campo',
   'Sustentabilidade e economia de energia',
-  'Segurança como prioridade',
+  'Segurança como prioridade absoluta',
   'Integridade e ética nas relações',
   'Responsabilidade social',
 ]
@@ -36,38 +35,51 @@ const About = () => {
       const mm = gsap.matchMedia()
       mm.add(MQ.motion, () => {
         primeTransforms(root.current, '[data-about-img], [data-about-badge], [data-pillar-line], [data-pillar-in], [data-value]')
-        // Foto revelada por uma "cortina" + parallax interno
+        // Foto revelada por cortina + parallax interno
         gsap.fromTo(
           '[data-about-photo]',
-          { clipPath: 'inset(100% 0% 0% 0% round 24px)' },
-          { clipPath: 'inset(0% 0% 0% 0% round 24px)', duration: 1.6, ease: 'expo.inOut', scrollTrigger: { trigger: '[data-about-photo]', start: 'top 80%', once: true } }
+          { clipPath: 'inset(100% 0% 0% 0%)' },
+          {
+            clipPath: 'inset(0% 0% 0% 0%)',
+            duration: 1.5,
+            ease: 'expo.inOut',
+            scrollTrigger: { trigger: '[data-about-photo]', start: 'top 82%', once: true },
+          }
         )
         gsap.fromTo(
           '[data-about-img]',
-          { yPercent: -10, scale: 1.25 },
-          { yPercent: 10, scale: 1.1, ease: 'none', scrollTrigger: { trigger: '[data-about-photo]', start: 'top bottom', end: 'bottom top', scrub: true } }
+          { yPercent: -8, scale: 1.2 },
+          {
+            yPercent: 8,
+            scale: 1.08,
+            ease: 'none',
+            scrollTrigger: { trigger: '[data-about-photo]', start: 'top bottom', end: 'bottom top', scrub: true },
+          }
         )
         gsap.from('[data-about-badge]', {
-          xPercent: -40,
+          yPercent: 40,
           autoAlpha: 0,
-          duration: 1.2,
-          delay: 0.9,
-          scrollTrigger: { trigger: '[data-about-photo]', start: 'top 80%', once: true },
+          duration: 1.0,
+          delay: 0.75,
+          scrollTrigger: { trigger: '[data-about-photo]', start: 'top 82%', once: true },
         })
 
         // Pilares: linha desenha e conteúdo sobe
         gsap.utils.toArray('[data-pillar]').forEach((el) => {
-          const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: 'top 85%', once: true } })
-          tl.from(el.querySelector('[data-pillar-line]'), { scaleX: 0, duration: 1.4, ease: 'expo.inOut' })
-            .from(el.querySelectorAll('[data-pillar-in]'), { y: 40, autoAlpha: 0, stagger: 0.08, duration: 1.1 }, '<0.3')
+          const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: 'top 86%', once: true } })
+          tl.from(el.querySelector('[data-pillar-line]'), { scaleX: 0, duration: 1.3, ease: 'expo.inOut' }).from(
+            el.querySelectorAll('[data-pillar-in]'),
+            { y: 34, autoAlpha: 0, stagger: 0.08, duration: 1.05 },
+            '<0.25'
+          )
         })
 
         gsap.from('[data-value]', {
-          x: -20,
+          y: 22,
           autoAlpha: 0,
-          stagger: 0.06,
+          stagger: 0.055,
           duration: 0.9,
-          scrollTrigger: { trigger: '[data-values]', start: 'top 80%', once: true },
+          scrollTrigger: { trigger: '[data-values]', start: 'top 84%', once: true },
         })
       })
     },
@@ -75,66 +87,120 @@ const About = () => {
   )
 
   return (
-    <section ref={root} id="about" className="relative scroll-mt-20 overflow-hidden py-24 sm:py-32">
-      <div className="pointer-events-none absolute top-0 right-0 -z-10 h-[40rem] w-[40rem] bg-blueprint opacity-50" />
+    <section
+      ref={root}
+      id="about"
+      data-surface="paper"
+      className="relative scroll-mt-20 overflow-hidden bg-paper-100 py-24 text-paper-ink sm:py-32"
+    >
+      <div className="pointer-events-none absolute top-0 right-0 h-[36rem] w-[36rem] bg-blueprint-paper opacity-70" />
 
-      <div className="container-x">
-        <div className="grid gap-16 lg:grid-cols-2 lg:gap-24">
-          {/* Coluna esquerda */}
-          <div>
-            <SectionHeading index="02" eyebrow="Sobre nós" title={<>Experiência que <span className="text-brand-500">sustenta</span> a indústria</>}>
-              Somos especialistas em serviços industriais, atendendo clientes em todo o Brasil com segurança, técnica e
-              compromisso.
+      <div className="container-x relative">
+        <div className="grid gap-14 lg:grid-cols-12 lg:gap-16">
+          {/* Coluna esquerda: título + retrato real de campo da equipe Baracho */}
+          <div className="lg:col-span-5">
+            <SectionHeading
+              index="03"
+              eyebrow="A empresa"
+              surface="paper"
+              title={
+                <>
+                  Experiência que <span className="text-brand-600">sustenta</span> a planta
+                </>
+              }
+            >
+              Equipe própria, mobilização ágil e controle rigoroso em cada etapa — do levantamento técnico em campo à
+              entrega documentada da obra.
             </SectionHeading>
 
-            <div data-about-photo className="relative mt-12 overflow-hidden rounded-3xl ring-1 ring-line">
-              <img
-                data-about-img
-                {...responsive('/images/projects/pintura industrial/pintura industrial 1.jpg', SIZES.about)}
-                alt="Profissional da Baracho realizando pintura industrial por pulverização"
-                loading="lazy"
-                decoding="async"
-                className="aspect-[4/3] w-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-ink-950/80 via-transparent to-transparent" />
-              <div data-about-badge className="absolute bottom-5 left-5 rounded-2xl bg-brand-500 px-5 py-4 shadow-2xl">
-                <p className="font-mono text-[0.65rem] tracking-[0.2em] text-white/80 uppercase">Fundada em</p>
-                <p className="font-display text-3xl leading-none font-bold text-white">22.02.2013</p>
+            <figure className="mt-10">
+              <div
+                data-about-photo
+                className="relative overflow-hidden rounded-[2px] border border-paper-line-strong bg-paper-200"
+              >
+                <img
+                  data-about-img
+                  src="/images/cases/arcelormittal-turbina.webp"
+                  alt="Técnico da Baracho inspecionando isolamento térmico de linhas de vapor na ArcelorMittal CTE Energia"
+                  loading="lazy"
+                  decoding="async"
+                  className="aspect-[4/4.3] w-full object-cover object-center"
+                />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-ink-950/75 to-transparent" />
+                <div
+                  data-about-badge
+                  className="absolute inset-x-4 bottom-4 flex items-end justify-between border-t border-white/20 pt-3 text-white"
+                >
+                  <div>
+                    <p className="font-mono text-[0.6rem] tracking-[0.22em] text-zinc-300 uppercase">Fundada em</p>
+                    <p className="mt-0.5 font-display text-3xl leading-none font-bold">22.02.2013</p>
+                  </div>
+                  <p className="text-right font-mono text-[0.6rem] tracking-[0.18em] text-zinc-300 uppercase">
+                    ArcelorMittal · CE
+                    <br />
+                    Equipe Baracho
+                  </p>
+                </div>
               </div>
-            </div>
+            </figure>
           </div>
 
-          {/* Coluna direita */}
-          <div className="flex flex-col justify-end">
-            <ol className="border-b border-line">
+          {/* Coluna direita: pilares editoriais numerados */}
+          <div className="flex flex-col justify-end lg:col-span-7 lg:pl-6">
+            <ol className="border-b border-paper-line-strong">
               {pillars.map((p, i) => (
-                <li key={p.title} data-pillar className="group relative grid grid-cols-[3rem_1fr] gap-4 py-8">
-                  <span data-pillar-line className="absolute inset-x-0 top-0 h-px origin-left bg-line-strong" />
-                  <span data-pillar-in className="font-mono text-sm text-brand-400">0{i + 1}</span>
+                <li key={p.title} data-pillar className="group relative grid grid-cols-[3rem_1fr] gap-4 py-8 sm:py-9">
+                  <span data-pillar-line className="absolute inset-x-0 top-0 h-px origin-left bg-paper-line-strong" />
+                  <span data-pillar-in className="pt-1 font-mono text-xs font-medium text-brand-600">
+                    0{i + 1}
+                  </span>
                   <div data-pillar-in>
-                    <h3 className="font-display text-3xl font-bold text-white uppercase transition-colors group-hover:text-brand-400">
+                    <h3 className="font-display text-3xl font-bold tracking-[-0.01em] text-paper-ink uppercase transition-colors group-hover:text-brand-600 sm:text-4xl">
                       {p.title}
                     </h3>
-                    <p className="mt-2 leading-relaxed text-zinc-400">{p.text}</p>
+                    <p className="mt-2.5 max-w-2xl text-base leading-relaxed text-paper-muted">{p.text}</p>
                   </div>
                 </li>
               ))}
             </ol>
-
-            <div data-values className="reveal mt-12 rounded-3xl border border-line bg-ink-900 p-8 sm:p-10">
-              <h3 className="eyebrow">Nossos valores</h3>
-              <ul className="mt-6 grid gap-x-8 gap-y-4 sm:grid-cols-2">
-                {values.map((value) => (
-                  <li key={value} data-value className="flex items-start gap-3 text-zinc-200">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="mt-0.5 shrink-0 text-brand-500" aria-hidden="true">
-                      <path d="M20 6L9 17l-5-5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                    {value}
-                  </li>
-                ))}
-              </ul>
-            </div>
           </div>
+        </div>
+
+        {/* Ledger arquitetônico de valores (01–07 + assinatura de direção técnica fechando o grid 4×2 sem órfão) */}
+        <div data-values className="mt-20 border-t border-paper-line-strong pt-12">
+          <div className="flex flex-wrap items-baseline justify-between gap-4">
+            <h3 className="eyebrow-paper">Princípios e valores</h3>
+            <span className="font-mono text-[0.65rem] tracking-[0.2em] text-paper-muted uppercase">
+              07 diretrizes inegociáveis
+            </span>
+          </div>
+
+          <ol className="mt-8 grid border-t border-l border-paper-line sm:grid-cols-2 lg:grid-cols-4">
+            {values.map((value, i) => (
+              <li
+                key={value}
+                data-value
+                className="flex flex-col justify-between gap-6 border-r border-b border-paper-line bg-paper-100 p-6 transition-colors duration-300 hover:bg-paper-200/70"
+              >
+                <span className="font-mono text-xs font-medium text-brand-600">0{i + 1}</span>
+                <p className="font-display text-2xl leading-[1.04] font-bold text-paper-ink uppercase">{value}</p>
+              </li>
+            ))}
+
+            {/* 8ª célula: selo de direção técnica equilibrando perfeitamente a grade */}
+            <li
+              data-value
+              className="flex flex-col justify-between gap-6 border-r border-b border-paper-line bg-paper-ink p-6 text-paper-100"
+            >
+              <span className="font-mono text-[0.62rem] tracking-[0.22em] text-brand-400 uppercase">Direção técnica</span>
+              <div>
+                <p className="font-display text-2xl leading-none font-bold uppercase">Assis Baracho</p>
+                <p className="mt-1.5 font-mono text-[0.65rem] tracking-[0.16em] text-zinc-400 uppercase">
+                  Natal / RN · Operação Nacional
+                </p>
+              </div>
+            </li>
+          </ol>
         </div>
       </div>
     </section>

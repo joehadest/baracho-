@@ -5,8 +5,9 @@ import { gsap, MQ, SplitText, primeTransforms, useGSAP } from '../../lib/motion'
  * Título de seção com revelação linha a linha (SplitText com máscara),
  * disparada quando entra na tela.
  */
-const SectionHeading = ({ index, eyebrow, title, children, align = 'left', className = '' }) => {
+const SectionHeading = ({ index, eyebrow, title, children, align = 'left', surface = 'dark', className = '' }) => {
   const centered = align === 'center'
+  const isPaper = surface === 'paper'
   const root = useRef(null)
 
   useGSAP(
@@ -42,15 +43,15 @@ const SectionHeading = ({ index, eyebrow, title, children, align = 'left', class
 
   return (
     <div ref={root} className={`${centered ? 'mx-auto max-w-3xl text-center' : 'max-w-3xl'} ${className}`}>
-      <span data-sh-eyebrow className="eyebrow">
-        {index && <span className="text-zinc-500">{index}</span>}
+      <span data-sh-eyebrow className={isPaper ? 'eyebrow-paper' : 'eyebrow'}>
+        {index && <span className={isPaper ? 'text-paper-muted' : 'text-zinc-500'}>{index}</span>}
         {eyebrow}
       </span>
-      <h2 data-sh-title className="heading-xl mt-5 text-white">
+      <h2 data-sh-title className={`heading-xl mt-5 ${isPaper ? 'text-paper-ink' : 'text-white'}`}>
         {title}
       </h2>
       {children && (
-        <p data-sh-text className={`mt-6 text-lg leading-relaxed text-zinc-400 ${centered ? 'mx-auto max-w-2xl' : 'max-w-2xl'}`}>
+        <p data-sh-text className={`mt-6 text-lg leading-relaxed ${isPaper ? 'text-paper-muted' : 'text-zinc-400'} ${centered ? 'mx-auto max-w-2xl' : 'max-w-2xl'}`}>
           {children}
         </p>
       )}

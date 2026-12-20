@@ -2,30 +2,44 @@
 
 /* ===========================
    DESIGN TOKENS (Tailwind v4)
+   Direção: Monolito Industrial · Engenharia Bruta & Precisão Editorial
    =========================== */
 @theme {
   --font-sans: "Barlow", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Barlow Condensed", "Barlow", ui-sans-serif, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Vermelho da marca */
+  /* Vermelho industrial (uso cirúrgico: marcações de segurança, índices, datum) */
   --color-brand-300: #ff7a7e;
-  --color-brand-400: #f2393f;
+  --color-brand-400: #f2383e;
   --color-brand-500: #e31e24;
-  --color-brand-600: #c3161c;
+  --color-brand-600: #c0151b;
   --color-brand-700: #8f1014;
   --color-brand-900: #3a0a0c;
 
-  /* Grafite */
-  --color-ink-950: #0b0b0d;
-  --color-ink-900: #111114;
+  /* Obsidiana e aço fundido */
+  --color-ink-950: #09090b;
+  --color-ink-900: #101013;
   --color-ink-850: #16161a;
-  --color-ink-800: #1d1d22;
-  --color-ink-700: #2a2a31;
-  --color-ink-600: #3a3a43;
+  --color-ink-800: #1e1e24;
+  --color-ink-700: #2b2b33;
+  --color-ink-600: #3d3d47;
 
-  --color-line: rgb(255 255 255 / 0.08);
-  --color-line-strong: rgb(255 255 255 / 0.16);
+  /* Concreto mineral / papel técnico (contraste editorial) */
+  --color-paper-100: #f2efe9;
+  --color-paper-200: #e7e3da;
+  --color-paper-300: #d5cfc3;
+  --color-paper-ink: #101013;
+  --color-paper-muted: #52525b;
+  --color-paper-line: rgb(16 16 19 / 0.12);
+  --color-paper-line-strong: rgb(16 16 19 / 0.24);
+
+  /* Materiais reais de campo */
+  --color-alloy: #c9cfd8;
+  --color-mineral: #c59b49;
+
+  --color-line: rgb(255 255 255 / 0.085);
+  --color-line-strong: rgb(255 255 255 / 0.17);
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -55,11 +69,11 @@
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
+    scrollbar-color: var(--color-ink-600) var(--color-ink-950);
   }
   /* Sem scroll-behavior: smooth aqui — o Lenis cuida da suavidade, e o
      ScrollTrigger copiaria o "smooth" para o estilo inline, quebrando os pins. */
 
-  /* Trava o scroll enquanto lightbox, menu mobile ou intro estão ativos */
   html:has(dialog[open]),
   html.scroll-locked {
     overflow: hidden;
@@ -85,62 +99,92 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand-400;
   }
-
-  /* Scrollbar */
-  html {
-    scrollbar-color: var(--color-ink-600) var(--color-ink-950);
-  }
 }
 
 /* ===========================
-   COMPONENTES
+   COMPONENTES ARQUITETÔNICOS
    =========================== */
 @layer components {
   .container-x {
-    @apply mx-auto w-full max-w-[88rem] px-4 sm:px-6 lg:px-10;
+    @apply mx-auto w-full max-w-[90rem] px-4 sm:px-6 lg:px-10;
   }
 
-  /* Rótulo "01 — Serviços" */
+  /* Rótulo técnico "01 // Serviços" */
   .eyebrow {
-    @apply inline-flex items-center gap-3 font-mono text-xs font-medium tracking-[0.2em] text-brand-400 uppercase;
+    @apply inline-flex items-center gap-3 font-mono text-[0.7rem] font-medium tracking-[0.22em] text-brand-400 uppercase;
   }
   .eyebrow::before {
     content: "";
-    @apply h-px w-8 bg-brand-500;
+    @apply h-px w-7 bg-brand-500;
+  }
+
+  .eyebrow-paper {
+    @apply inline-flex items-center gap-3 font-mono text-[0.7rem] font-medium tracking-[0.22em] text-brand-600 uppercase;
+  }
+  .eyebrow-paper::before {
+    content: "";
+    @apply h-px w-7 bg-brand-600;
   }
 
   .heading-xl {
-    @apply font-display text-5xl leading-[0.92] font-bold tracking-tight uppercase sm:text-6xl lg:text-7xl;
+    @apply font-display text-5xl leading-[0.89] font-bold tracking-[-0.02em] uppercase sm:text-6xl lg:text-[4.75rem];
   }
 
+  /* Botões arquitetônicos: cantos precisos (2px), zero brilho neon de template SaaS */
   .btn {
-    @apply inline-flex items-center justify-center gap-2.5 rounded-full px-6 py-3.5 text-sm font-semibold tracking-wide transition duration-300 ease-(--ease-out-expo);
+    @apply inline-flex items-center justify-center gap-3 rounded-[2px] px-6 py-3.5 text-sm font-semibold tracking-[0.04em] transition duration-300 ease-(--ease-out-expo);
   }
   .btn-primary {
-    @apply bg-brand-500 text-white shadow-[0_12px_32px_-12px_var(--color-brand-500)] hover:bg-brand-400 active:scale-[0.98];
+    @apply border border-brand-500 bg-brand-500 text-white hover:border-brand-400 hover:bg-brand-400 active:scale-[0.985];
   }
   .btn-ghost {
-    @apply border border-line-strong bg-white/5 text-white backdrop-blur-sm hover:border-white/40 hover:bg-white/10;
+    @apply border border-line-strong bg-ink-950/60 text-zinc-100 backdrop-blur-sm hover:border-white/50 hover:bg-white/[0.06] active:scale-[0.985];
+  }
+  .btn-paper {
+    @apply border border-paper-ink bg-paper-ink text-paper-100 hover:border-brand-600 hover:bg-brand-600 active:scale-[0.985];
   }
 
-  /* Textura de grade técnica */
+  /* Mira técnica (datum) de 1px nos cruzamentos arquitetônicos */
+  .datum-mark {
+    @apply pointer-events-none select-none font-mono text-[0.65rem] leading-none text-zinc-600;
+  }
+
+  /* Grade técnica sutil */
   .bg-blueprint {
     background-image:
       linear-gradient(var(--color-line) 1px, transparent 1px),
       linear-gradient(90deg, var(--color-line) 1px, transparent 1px);
-    background-size: 64px 64px;
-    mask-image: radial-gradient(ellipse at center, black 20%, transparent 75%);
+    background-size: 72px 72px;
+    mask-image: radial-gradient(ellipse at center, black 18%, transparent 74%);
   }
 
-  /* Ruído sutil para dar textura às superfícies escuras */
+  .bg-blueprint-paper {
+    background-image:
+      linear-gradient(var(--color-paper-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--color-paper-line) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: radial-gradient(ellipse at center, black 22%, transparent 78%);
+  }
+
+  /* Textura fotográfica sutil em superfícies escuras */
   .bg-noise::after {
     content: "";
     position: absolute;
     inset: 0;
     pointer-events: none;
-    opacity: 0.05;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.038;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
+}
+
+/* Granulação editorial global ultra-sutil (GPU composited) */
+.film-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  pointer-events: none;
+  opacity: 0.024;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 }
 
 /* ===========================
@@ -155,16 +199,14 @@
 
 /* ===========================
    ANIMAÇÕES DE SCROLL (CSS nativo)
-   Usa scroll-driven animations onde o navegador suporta;
-   nos demais o conteúdo aparece normalmente.
    =========================== */
 @keyframes reveal {
-  from { opacity: 0; transform: translateY(40px); }
+  from { opacity: 0; transform: translateY(36px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes reveal-scale {
-  from { opacity: 0; transform: scale(0.94); }
+  from { opacity: 0; transform: scale(0.95); }
   to { opacity: 1; transform: scale(1); }
 }
 
@@ -173,22 +215,19 @@
     .reveal {
       animation: reveal linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 55%;
+      animation-range: entry 0% entry 50%;
     }
     .reveal-scale {
       animation: reveal-scale linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 60%;
+      animation-range: entry 0% entry 55%;
     }
   }
 }
 
 /* ===========================
-   MOTION — peças de suporte ao GSAP + CSS moderno
+   MOTION — suporte ao GSAP + CSS moderno
    =========================== */
-
-/* Linha com máscara: o overflow corta os caracteres que sobem,
-   e o padding extra preserva acentos (õ, ç, ê) apesar do leading apertado */
 .line-clip,
 .split-line-mask {
   overflow: clip;
@@ -214,7 +253,7 @@
   transform: translateY(-1lh);
 }
 
-/* Cursor seguidor */
+/* Cursor seguidor (adapta contraste em superfícies escuras e concreto claro) */
 .cursor-ring {
   position: fixed;
   top: 0;
@@ -224,7 +263,7 @@
   place-items: center;
   width: 2.25rem;
   height: 2.25rem;
-  border: 1px solid rgb(255 255 255 / 0.5);
+  border: 1px solid rgb(255 255 255 / 0.48);
   border-radius: 9999px;
   pointer-events: none;
   transition:
@@ -237,15 +276,18 @@
 .has-cursor .cursor-ring {
   display: grid;
 }
+.cursor-ring[data-theme="paper"] {
+  border-color: rgb(16 16 19 / 0.55);
+}
 .cursor-ring[data-state="hover"] {
-  width: 3.75rem;
-  height: 3.75rem;
+  width: 3.5rem;
+  height: 3.5rem;
   border-color: var(--color-brand-500);
-  background: color-mix(in oklab, var(--color-brand-500) 12%, transparent);
+  background: color-mix(in oklab, var(--color-brand-500) 10%, transparent);
 }
 .cursor-ring[data-state="label"] {
-  width: 6.5rem;
-  height: 6.5rem;
+  width: 6rem;
+  height: 6rem;
   border-color: transparent;
   background: var(--color-brand-500);
 }
@@ -256,7 +298,7 @@
 }
 .cursor-label {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: white;
@@ -270,7 +312,7 @@
   cursor: none;
 }
 
-/* Indicador "role" do hero */
+/* Indicador vertical "role" do hero */
 .scroll-cue::after {
   content: "";
   position: absolute;
@@ -291,7 +333,7 @@
   height: 2px;
   transform-origin: left;
   transform: scaleX(0);
-  background: linear-gradient(90deg, var(--color-brand-700), var(--color-brand-400));
+  background: var(--color-brand-500);
   pointer-events: none;
 }
 @supports (animation-timeline: scroll()) {
@@ -304,56 +346,7 @@
   to { transform: scaleX(1); }
 }
 
-/* Borda em gradiente cônico girando — @property permite animar o ângulo */
-@property --angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-.border-spin {
-  --angle: 0deg;
-  border: 1px solid transparent;
-  background:
-    linear-gradient(var(--color-ink-900), var(--color-ink-900)) padding-box,
-    conic-gradient(
-        from var(--angle),
-        var(--color-line) 0deg,
-        var(--color-brand-500) 60deg,
-        var(--color-line) 120deg,
-        var(--color-line) 360deg
-      )
-      border-box;
-  animation: spin-angle 6s linear infinite;
-}
-.border-spin:not([data-inview]) {
-  animation-play-state: paused;
-}
-@keyframes spin-angle {
-  to { --angle: 360deg; }
-}
-
-/* Holofote que segue o mouse nos cards (variáveis --mx/--my via JS) */
-.spotlight {
-  position: relative;
-}
-.spotlight::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.5s;
-  background: radial-gradient(
-    420px circle at var(--mx, 50%) var(--my, 50%),
-    color-mix(in oklab, var(--color-brand-500) 16%, transparent),
-    transparent 60%
-  );
-}
-.spotlight:hover::before {
-  opacity: 1;
-}
-
-/* Texto contornado (marca d'água) que é "preenchido" de vermelho */
+/* Texto contornado (marca d'água) que é preenchido de vermelho */
 .text-outline {
   color: transparent;
   -webkit-text-stroke: 1px var(--color-line-strong);
@@ -364,12 +357,9 @@
   animation-duration: 0.6s;
   animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
-/* Cards da galeria: nome de transição só durante a troca de filtro */
 html.vt-filter [data-project] {
   view-transition-name: var(--vt-name);
 }
-
-/* Legenda do lightbox entra junto com a foto (sobe e aparece) */
 ::view-transition-new(lightbox-caption) {
   animation: vt-caption-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -387,7 +377,7 @@ html.vt-filter [data-project] {
   animation-duration: 0.35s;
 }
 
-/* Entrada do lightbox com @starting-style (sem JS) */
+/* Entrada do lightbox com @starting-style */
 dialog[open] {
   opacity: 1;
   transition: opacity 0.4s var(--ease-out-expo), overlay 0.4s allow-discrete, display 0.4s allow-discrete;

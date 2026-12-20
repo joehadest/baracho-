@@ -1,31 +1,30 @@
 import { useCallback, useRef, useState } from 'react'
-import { barachoProjects } from '../../data/barachoProjects'
-import { categoryLabel } from '../../data/projects'
+import { fieldCases } from '../../data/fieldCases'
 import { gsap, MQ, primeTransforms, useGSAP } from '../../lib/motion'
 import SectionHeading from '../ui/SectionHeading'
-import { responsive, SIZES } from '../../lib/images'
 import Lightbox, { openLightbox } from '../ui/Lightbox'
 
-const items = barachoProjects
+const items = fieldCases
 const pad = (n) => String(n).padStart(2, '0')
 
 const ArrowButton = ({ dir, onClick, disabled }) => (
   <button
+    type="button"
     onClick={onClick}
     disabled={disabled}
-    aria-label={dir === 'prev' ? 'Projetos anteriores' : 'Próximos projetos'}
-    className="grid size-12 place-items-center rounded-full border border-line-strong text-white transition hover:border-brand-500 hover:bg-brand-500 disabled:pointer-events-none disabled:opacity-30"
+    aria-label={dir === 'prev' ? 'Obras anteriores' : 'Próximas obras'}
+    className="grid size-11 place-items-center rounded-[2px] border border-line-strong text-white transition hover:border-brand-500 hover:bg-brand-500 disabled:pointer-events-none disabled:opacity-30"
   >
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d={dir === 'prev' ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   </button>
 )
 
 /**
- * Desktop: a seção fica fixada e o scroll vertical move a faixa na horizontal,
- * com parallax interno em cada foto.
- * Mobile/tablet: carrossel nativo com scroll-snap + setas.
+ * Obras reais em campo (plantas industriais pelo Brasil).
+ * Desktop: seção fixada com rolagem horizontal + parallax interno nas fotografias.
+ * Mobile/tablet: carrossel nativo com scroll-snap e controles.
  */
 const Featured = () => {
   const root = useRef(null)
@@ -67,7 +66,7 @@ const Featured = () => {
         const distance = () => {
           const last = track.lastElementChild
           const padLeft = parseFloat(getComputedStyle(track).paddingLeft)
-          return last.offsetLeft + last.offsetWidth + padLeft - track.clientWidth
+          return Math.max(0, last.offsetLeft + last.offsetWidth + padLeft - track.clientWidth)
         }
 
         const slide = gsap.to(track, {
@@ -76,7 +75,7 @@ const Featured = () => {
           scrollTrigger: {
             trigger: root.current,
             start: 'top top',
-            end: () => `+=${distance() * 0.75}`,
+            end: () => `+=${distance() * 0.8}`,
             pin: true,
             scrub: 1,
             anticipatePin: 1,
@@ -85,35 +84,40 @@ const Featured = () => {
           },
         })
 
-        // Parallax dentro de cada card, guiado pelo movimento horizontal
+        // Parallax suave interno nas fotografias reais de campo
         gsap.utils.toArray('[data-feat-img]', track).forEach((img) => {
           gsap.fromTo(
             img,
-            { xPercent: -9 },
+            { xPercent: -7 },
             {
-              xPercent: 9,
+              xPercent: 7,
               ease: 'none',
-              scrollTrigger: { trigger: img.parentElement, containerAnimation: slide, start: 'left right', end: 'right left', scrub: true },
+              scrollTrigger: {
+                trigger: img.parentElement,
+                containerAnimation: slide,
+                start: 'left right',
+                end: 'right left',
+                scrub: true,
+              },
             }
           )
         })
 
-        // Os cards entram em cascata na primeira vez
         gsap.from('[data-feat-card]', {
-          yPercent: 30,
+          yPercent: 24,
           autoAlpha: 0,
-          stagger: 0.07,
-          duration: 1.3,
-          scrollTrigger: { trigger: root.current, start: 'top 70%', once: true },
+          stagger: 0.06,
+          duration: 1.2,
+          scrollTrigger: { trigger: root.current, start: 'top 72%', once: true },
         })
       })
 
       mm.add('(max-width: 1023px) and (prefers-reduced-motion: no-preference)', () => {
         gsap.from('[data-feat-card]', {
-          x: 80,
+          x: 64,
           autoAlpha: 0,
-          stagger: 0.08,
-          duration: 1.2,
+          stagger: 0.07,
+          duration: 1.1,
           scrollTrigger: { trigger: trackRef.current, start: 'top 85%', once: true },
         })
       })
@@ -124,19 +128,30 @@ const Featured = () => {
   const open = (index, e) => openLightbox(e.currentTarget.querySelector('img'), items[index].image, () => setSelected(index))
 
   return (
-    <section ref={root} className="relative overflow-hidden bg-ink-950 py-24 sm:py-32 lg:flex lg:h-svh lg:flex-col lg:justify-center lg:py-0">
-      <div className="container-x lg:pt-20">
+    <section
+      ref={root}
+      id="featured"
+      className="relative scroll-mt-20 overflow-hidden bg-ink-950 py-24 sm:py-32 lg:flex lg:h-svh lg:flex-col lg:justify-center lg:py-0"
+    >
+      <div className="container-x lg:pt-16">
         <div className="flex flex-wrap items-end justify-between gap-8">
-          <SectionHeading eyebrow="Em destaque" title={<>Projetos <span className="text-brand-500">recentes</span></>}>
-            Uma seleção dos nossos trabalhos mais recentes. Clique em um projeto para ampliar — a galeria completa está na
-            seção Projetos.
+          <SectionHeading
+            eyebrow="Obras em campo"
+            title={
+              <>
+                Referências <span className="text-brand-500">nacionais</span>
+              </>
+            }
+          >
+            Registros reais de execução em refinarias, termelétricas, siderúrgicas e estaleiros — clique em qualquer
+            obra para inspecionar os detalhes.
           </SectionHeading>
-          <div className="flex gap-3 lg:hidden">
+          <div className="flex gap-2 lg:hidden">
             <ArrowButton dir="prev" onClick={() => scroll(-1)} disabled={edges.start} />
             <ArrowButton dir="next" onClick={() => scroll(1)} disabled={edges.end} />
           </div>
-          <p className="hidden items-center gap-3 font-mono text-xs tracking-[0.2em] text-zinc-500 uppercase lg:flex">
-            Role para explorar
+          <p className="hidden items-center gap-3 font-mono text-[0.68rem] tracking-[0.22em] text-zinc-500 uppercase lg:flex">
+            Role para percorrer as obras
             <svg width="28" height="12" viewBox="0 0 28 12" fill="none" aria-hidden="true" className="animate-nudge text-brand-500">
               <path d="M0 6h26m0 0l-5-5m5 5l-5 5" stroke="currentColor" strokeWidth="1.5" />
             </svg>
@@ -147,34 +162,47 @@ const Featured = () => {
       <div
         ref={trackRef}
         onScroll={onNativeScroll}
-        className="no-scrollbar relative mt-14 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-4 sm:scroll-px-6 sm:gap-6 sm:px-6 lg:mt-10 lg:snap-none lg:overflow-visible lg:px-[max(2.5rem,calc((100vw-88rem)/2+2.5rem))] lg:pb-0"
+        className="no-scrollbar relative mt-12 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-4 sm:scroll-px-6 sm:gap-6 sm:px-6 lg:mt-10 lg:snap-none lg:overflow-visible lg:px-[max(2.5rem,calc((100vw-90rem)/2+2.5rem))] lg:pb-0"
       >
         {items.map((project, index) => (
           <button
             key={project.image}
+            type="button"
             data-feat-card
             data-cursor="Ver"
             onClick={(e) => open(index, e)}
-            className="group flex w-[72%] shrink-0 flex-col self-start snap-start text-left sm:w-[40%] lg:w-auto"
+            className="group flex w-[80%] shrink-0 flex-col self-start snap-start text-left sm:w-[46%] lg:w-[min(34rem,56svh)]"
           >
-            <div className="relative aspect-[2/3] overflow-hidden rounded-2xl bg-ink-850 ring-1 ring-line transition duration-500 group-hover:ring-brand-500/60 lg:h-[54svh]">
+            <div className="relative aspect-[6/5] w-full overflow-hidden rounded-[2px] border border-line bg-ink-850 transition-colors duration-500 group-hover:border-brand-500/70">
               <img
                 data-feat-img
-                {...responsive(project.image, SIZES.featured)}
-                alt={project.title}
+                src={project.image}
+                alt={`${project.title} — ${project.client} (${project.location})`}
                 loading="lazy"
                 decoding="async"
-                className="h-full w-full scale-[1.22] object-cover transition-[scale] duration-700 ease-(--ease-out-expo) group-hover:scale-[1.3]"
+                className="h-full w-full scale-[1.16] object-cover transition-[scale,filter] duration-700 ease-(--ease-out-expo) group-hover:scale-[1.22]"
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950/50 via-transparent to-transparent opacity-0 transition duration-500 group-hover:opacity-100" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950/65 via-transparent to-ink-950/25" />
+
+              {/* Tag de planta / estado */}
+              <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 border border-white/15 bg-ink-950/80 px-2.5 py-1 font-mono text-[0.62rem] tracking-[0.18em] text-zinc-200 uppercase backdrop-blur-sm">
+                <span className="text-brand-400">{project.state}</span>
+                <span className="text-zinc-600">/</span>
+                <span>{project.client}</span>
+              </div>
             </div>
-            <div className="mt-4 flex items-start gap-3">
-              <span className="pt-1 font-mono text-xs text-zinc-500">{pad(index + 1)}</span>
-              <div>
-                <h3 className="font-display text-2xl leading-tight font-bold text-white uppercase transition-colors group-hover:text-brand-400">
-                  {project.title}
-                </h3>
-                <span className="font-mono text-[0.68rem] tracking-[0.18em] text-zinc-500 uppercase">{categoryLabel(project)}</span>
+
+            <div className="mt-4 flex items-start justify-between gap-4 border-t border-line pt-3.5">
+              <div className="flex items-start gap-3">
+                <span className="pt-0.5 font-mono text-[0.68rem] text-brand-500">{pad(index + 1)}</span>
+                <div>
+                  <h3 className="font-display text-2xl leading-[0.98] font-bold tracking-[0.01em] text-white uppercase transition-colors group-hover:text-brand-400">
+                    {project.title}
+                  </h3>
+                  <span className="mt-1 block font-mono text-[0.64rem] tracking-[0.18em] text-zinc-500 uppercase">
+                    {project.categoryLabel} · {project.location}
+                  </span>
+                </div>
               </div>
             </div>
           </button>
@@ -182,8 +210,10 @@ const Featured = () => {
       </div>
 
       <div className="container-x mt-8 lg:mt-10">
-        <div className="flex items-center gap-4 font-mono text-xs text-zinc-500">
-          <span ref={currentRef} className="w-5 text-white tabular-nums">01</span>
+        <div className="flex items-center gap-4 font-mono text-xs text-zinc-500 lg:pr-16">
+          <span ref={currentRef} className="w-6 text-white tabular-nums">
+            01
+          </span>
           <div className="relative h-px flex-1 bg-line-strong">
             <div ref={barRef} className="absolute inset-0 origin-left bg-brand-500" style={{ transform: 'scaleX(0.06)' }} />
           </div>

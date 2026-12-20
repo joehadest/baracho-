@@ -35,14 +35,25 @@ const SmoothScroll = () => {
     }
     document.addEventListener('click', onClick)
 
-    // Fontes e imagens alteram alturas → recalcula os gatilhos
+    // Fontes, imagens e redimensionamento alteram alturas → recalcula os gatilhos (previne desync dos pins)
     document.fonts?.ready.then(() => ScrollTrigger.refresh())
     const onLoad = () => ScrollTrigger.refresh()
+    let resizeTimer = null
+    const onResize = () => {
+      clearTimeout(resizeTimer)
+      resizeTimer = setTimeout(() => {
+        lenis?.resize()
+        ScrollTrigger.refresh()
+      }, 180)
+    }
     window.addEventListener('load', onLoad)
+    window.addEventListener('resize', onResize, { passive: true })
 
     return () => {
+      clearTimeout(resizeTimer)
       document.removeEventListener('click', onClick)
       window.removeEventListener('load', onLoad)
+      window.removeEventListener('resize', onResize)
       if (lenis) {
         gsap.ticker.remove(lenis.__raf)
         lenis.destroy()

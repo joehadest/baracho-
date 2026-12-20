@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import SectionHeading from '../ui/SectionHeading'
 import Roll from '../ui/Roll'
 
@@ -14,196 +14,301 @@ const serviceOptions = [
   'Outro',
 ]
 
-const contactInfo = [
+// Mapeia rótulos curtos vindos do portfólio/lightbox para as opções oficiais do formulário
+const normalizeService = (raw) => {
+  if (!raw) return ''
+  if (serviceOptions.includes(raw)) return raw
+  const lower = raw.toLowerCase()
+  if (lower.includes('alpinismo')) return 'Alpinismo Industrial'
+  if (lower.includes('térmico') || lower.includes('termico')) return 'Isolamento Térmico'
+  if (lower.includes('acústico') || lower.includes('acustico')) return 'Isolamento Acústico'
+  if (lower.includes('passiva')) return 'Proteção Passiva'
+  if (lower.includes('pintura')) return 'Pintura Industrial'
+  if (lower.includes('solda') || lower.includes('caldeira') || lower.includes('refrat')) return 'Solda e Caldeira'
+  return 'Outro'
+}
+
+const channels = [
   {
-    label: 'Telefone / WhatsApp',
-    lines: [
-      { text: '(84) 9 9926-3052', href: 'tel:+5584999263052' },
-      { text: '(84) 9 9907-4059', href: 'tel:+5584999074059' },
+    code: '01',
+    label: 'Comercial · WhatsApp',
+    items: [
+      { text: '(84) 9 9926-3052', href: 'tel:+5584999263052', copy: '84999263052' },
+      { text: '(84) 9 9907-4059', href: 'tel:+5584999074059', copy: '84999074059' },
     ],
-    icon: <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6A19.79 19.79 0 012.12 4.18 2 2 0 014.11 2h3a2 2 0 012 1.72c.13.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0122 16.92z" />,
   },
   {
-    label: 'E-mail',
-    lines: [{ text: 'comercial@barachorn.com', href: 'mailto:comercial@barachorn.com' }],
-    icon: (
-      <>
-        <rect x="2" y="4" width="20" height="16" rx="2" />
-        <path d="M22 6l-10 7L2 6" />
-      </>
-    ),
+    code: '02',
+    label: 'Propostas e escopos técnicos',
+    items: [{ text: 'comercial@barachorn.com', href: 'mailto:comercial@barachorn.com', copy: 'comercial@barachorn.com' }],
   },
   {
-    label: 'Localização',
-    lines: [{ text: 'Atendemos todo o Brasil' }],
-    icon: (
-      <>
-        <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z" />
-        <circle cx="12" cy="10" r="3" />
-      </>
-    ),
+    code: '03',
+    label: 'Base e mobilização',
+    items: [{ text: 'Natal / RN — Atendimento em todo o Brasil' }],
   },
   {
-    label: 'Responsável',
-    lines: [{ text: 'Assis Baracho' }],
-    icon: (
-      <>
-        <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
-        <circle cx="12" cy="7" r="4" />
-      </>
-    ),
+    code: '04',
+    label: 'Direção técnica',
+    items: [{ text: 'Assis Baracho' }],
   },
 ]
 
-const emptyForm = { name: '', email: '', phone: '', service: '', message: '' }
+const emptyForm = { name: '', company: '', email: '', phone: '', service: '', message: '' }
 
 const fieldClass =
-  'peer w-full rounded-xl border border-line-strong bg-ink-950/60 px-4 py-3.5 text-white placeholder:text-zinc-600 transition outline-none focus:border-brand-500 focus:bg-ink-950 focus:ring-4 focus:ring-brand-500/15 user-invalid:border-brand-400'
+  'w-full rounded-[2px] border border-line-strong bg-ink-950 px-3.5 py-3 text-sm text-white placeholder:text-zinc-600 transition outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/40 user-invalid:border-brand-400'
 
-const Field = ({ label, children }) => (
-  <label className="flex flex-col gap-2">
-    <span className="text-sm font-medium text-zinc-300">{label}</span>
+const Field = ({ label, required, children }) => (
+  <label className="flex flex-col gap-1.5">
+    <span className="font-mono text-[0.65rem] tracking-[0.18em] text-zinc-400 uppercase">
+      {label}
+      {required && <span className="ml-1 text-brand-500">*</span>}
+    </span>
     {children}
   </label>
 )
 
 const Contact = () => {
   const [form, setForm] = useState(emptyForm)
-  const formRef = useRef(null)
+  const [copied, setCopied] = useState(null)
+  const [sentNotice, setSentNotice] = useState(false)
 
-  // Vindo do índice de serviços: já deixa o serviço escolhido no formulário
+  // Vindo do índice de serviços ou do lightbox: já pré-seleciona a disciplina
   useEffect(() => {
     const onPick = (e) => {
-      if (serviceOptions.includes(e.detail)) setForm((f) => ({ ...f, service: e.detail }))
+      const matched = normalizeService(e.detail)
+      if (matched) setForm((f) => ({ ...f, service: matched }))
     }
     window.addEventListener('baracho:service', onPick)
     return () => window.removeEventListener('baracho:service', onPick)
   }, [])
 
-  // A borda animada só gira quando o formulário está visível
-  useEffect(() => {
-    const el = formRef.current
-    if (!el) return
-    const io = new IntersectionObserver(([entry]) => el.toggleAttribute('data-inview', entry.isIntersecting))
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
-
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
+
+  const copyValue = async (val) => {
+    try {
+      await navigator.clipboard.writeText(val)
+      setCopied(val)
+      setTimeout(() => setCopied((cur) => (cur === val ? null : cur)), 1800)
+    } catch {
+      /* ambiente sem clipboard */
+    }
+  }
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    const message = [
-      '*Solicitação de Orçamento*',
+    const lines = [
+      '*Solicitação de Proposta Técnica — Baracho*',
       '',
       `*Nome:* ${form.name}`,
+      form.company ? `*Empresa / Planta:* ${form.company}` : null,
       `*Telefone:* ${form.phone}`,
       `*E-mail:* ${form.email}`,
-      `*Serviço:* ${form.service}`,
-      `*Mensagem:* ${form.message}`,
-    ].join('\n')
+      `*Disciplina:* ${form.service || 'Não especificada'}`,
+      `*Escopo:* ${form.message}`,
+    ].filter(Boolean)
 
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`, '_blank', 'noopener')
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener')
     setForm(emptyForm)
+    setSentNotice(true)
+    setTimeout(() => setSentNotice(false), 5000)
   }
 
   return (
-    <section id="contact" className="relative isolate scroll-mt-20 overflow-hidden py-24 sm:py-32">
-      <div className="absolute -top-40 -right-40 -z-10 size-[40rem] rounded-full bg-brand-600/10 blur-[140px]" />
-
-      <div className="container-x grid gap-16 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
-        <div>
-          <SectionHeading index="04" eyebrow="Contato" title={<>Vamos falar do seu <span className="text-brand-500">projeto</span></>}>
-            Solicite um orçamento sem compromisso. Preencha o formulário e continue a conversa direto no nosso WhatsApp.
+    <section id="contact" className="relative isolate scroll-mt-20 border-t border-line bg-ink-950 py-24 sm:py-32">
+      <div className="container-x grid gap-14 lg:grid-cols-12 lg:gap-16">
+        {/* Diretório direto */}
+        <div className="lg:col-span-5">
+          <SectionHeading
+            index="05"
+            eyebrow="Contato técnico"
+            title={
+              <>
+                Solicite sua <span className="text-brand-500">proposta</span>
+              </>
+            }
+          >
+            Envie o escopo da parada, planta ou serviço. A solicitação abre formatada direto no WhatsApp da nossa equipe
+            comercial, sem burocracia.
           </SectionHeading>
 
-          <ul className="mt-12 divide-y divide-line border-y border-line">
-            {contactInfo.map((info) => (
-              <li key={info.label} className="reveal flex items-start gap-5 py-6">
-                <span className="grid size-12 shrink-0 place-items-center rounded-xl border border-line-strong text-brand-400">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    {info.icon}
-                  </svg>
-                </span>
-                <div>
-                  <p className="font-mono text-[0.7rem] tracking-[0.18em] text-zinc-500 uppercase">{info.label}</p>
-                  {info.lines.map((line) =>
-                    line.href ? (
-                      <a key={line.text} href={line.href} className="block text-lg font-medium text-white transition-colors hover:text-brand-400">
-                        {line.text}
-                      </a>
-                    ) : (
-                      <p key={line.text} className="text-lg font-medium text-white">
-                        {line.text}
-                      </p>
-                    )
-                  )}
-                </div>
-              </li>
+          <dl className="mt-12 divide-y divide-line border-y border-line">
+            {channels.map((c) => (
+              <div key={c.code} className="reveal grid grid-cols-[2.5rem_1fr] gap-3 py-5">
+                <dt className="pt-0.5 font-mono text-xs text-brand-500">{c.code}</dt>
+                <dd>
+                  <p className="font-mono text-[0.64rem] tracking-[0.2em] text-zinc-500 uppercase">{c.label}</p>
+                  <div className="mt-1.5 space-y-1">
+                    {c.items.map((item) => (
+                      <div key={item.text} className="flex flex-wrap items-center justify-between gap-2">
+                        {item.href ? (
+                          <a href={item.href} className="text-lg font-medium text-white transition-colors hover:text-brand-400">
+                            {item.text}
+                          </a>
+                        ) : (
+                          <p className="text-base font-medium text-zinc-200 sm:text-lg">{item.text}</p>
+                        )}
+                        {item.copy && (
+                          <button
+                            type="button"
+                            onClick={() => copyValue(item.copy)}
+                            className="font-mono text-[0.6rem] tracking-[0.16em] text-zinc-500 uppercase transition-colors hover:text-white"
+                          >
+                            {copied === item.copy ? 'Copiado ✓' : 'Copiar'}
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </dd>
+              </div>
             ))}
-          </ul>
+          </dl>
         </div>
 
-        <div className="reveal self-start">
-        <form
-          onSubmit={handleSubmit}
-          ref={formRef}
-          className="border-spin relative flex flex-col gap-5 rounded-3xl p-6 shadow-2xl sm:p-10"
-        >
-          <div className="mb-2 flex items-center justify-between gap-4">
-            <h3 className="font-display text-3xl font-bold text-white uppercase">Pedir orçamento</h3>
-            <span className="flex items-center gap-2 font-mono text-[0.7rem] tracking-[0.15em] text-zinc-400 uppercase">
-              <span className="relative flex size-2">
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex size-2 rounded-full bg-emerald-400" />
+        {/* Folha técnica de briefing (sem bordas neon girando ou blobs) */}
+        <div className="reveal self-start lg:col-span-7">
+          <form
+            onSubmit={handleSubmit}
+            className="relative flex flex-col gap-5 rounded-[2px] border border-line-strong bg-ink-900 p-6 sm:p-10"
+          >
+            {/* Miras técnicas nos cantos */}
+            <span className="datum-mark absolute top-2.5 left-3" aria-hidden="true">+</span>
+            <span className="datum-mark absolute top-2.5 right-3" aria-hidden="true">+</span>
+            <span className="datum-mark absolute bottom-2.5 left-3" aria-hidden="true">+</span>
+            <span className="datum-mark absolute right-3 bottom-2.5" aria-hidden="true">+</span>
+
+            <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-line pb-5">
+              <div>
+                <p className="font-mono text-[0.62rem] tracking-[0.22em] text-brand-400 uppercase">RFQ · Briefing rápido</p>
+                <h3 className="mt-1 font-display text-3xl font-bold text-white uppercase">Dados do projeto</h3>
+              </div>
+              <span className="font-mono text-[0.64rem] tracking-[0.18em] text-zinc-500 uppercase">
+                Atendimento direto · WhatsApp
               </span>
-              Via WhatsApp
-            </span>
-          </div>
-
-          <Field label="Nome completo *">
-            <input type="text" name="name" value={form.name} onChange={handleChange} required autoComplete="name" placeholder="Digite seu nome" className={fieldClass} />
-          </Field>
-
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="E-mail *">
-              <input type="email" name="email" value={form.email} onChange={handleChange} required autoComplete="email" placeholder="seu@email.com" className={fieldClass} />
-            </Field>
-            <Field label="Telefone *">
-              <input type="tel" name="phone" value={form.phone} onChange={handleChange} required autoComplete="tel" placeholder="(XX) XXXXX-XXXX" className={fieldClass} />
-            </Field>
-          </div>
-
-          <Field label="Serviço de interesse *">
-            <div className="relative">
-              <select name="service" value={form.service} onChange={handleChange} required className={`${fieldClass} appearance-none pr-12 invalid:text-zinc-600`}>
-                <option value="" disabled>
-                  Selecione um serviço
-                </option>
-                {serviceOptions.map((s) => (
-                  <option key={s} value={s} className="bg-ink-900 text-white">
-                    {s}
-                  </option>
-                ))}
-              </select>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-zinc-500" aria-hidden="true">
-                <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
             </div>
-          </Field>
 
-          <Field label="Mensagem *">
-            <textarea name="message" value={form.message} onChange={handleChange} required rows={5} placeholder="Descreva seu projeto..." className={`${fieldClass} resize-y [field-sizing:content] min-h-32`} />
-          </Field>
+            {/* Seletor rápido de disciplina por chips arquitetônicos */}
+            <fieldset>
+              <legend className="font-mono text-[0.65rem] tracking-[0.18em] text-zinc-400 uppercase">
+                Disciplina principal <span className="text-brand-500">*</span>
+              </legend>
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {serviceOptions.map((option) => {
+                  const selected = form.service === option
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => setForm((f) => ({ ...f, service: option }))}
+                      aria-pressed={selected}
+                      className={`rounded-[2px] border px-3 py-2 font-mono text-[0.66rem] tracking-[0.12em] uppercase transition ${
+                        selected
+                          ? 'border-brand-500 bg-brand-500 text-white'
+                          : 'border-line-strong bg-ink-950 text-zinc-400 hover:border-white/35 hover:text-white'
+                      }`}
+                    >
+                      {option}
+                    </button>
+                  )
+                })}
+              </div>
+              {/* Input oculto para manter validação nativa HTML caso nada tenha sido clicado */}
+              <input
+                tabIndex={-1}
+                aria-hidden="true"
+                name="service"
+                value={form.service}
+                onChange={() => {}}
+                required
+                className="sr-only"
+              />
+            </fieldset>
 
-          <button type="submit" className="btn btn-primary mt-2 w-full !py-4 text-base">
-            <Roll>Enviar pelo WhatsApp</Roll>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-          <p className="text-center text-xs text-zinc-500">Seus dados são usados apenas para responder ao seu pedido.</p>
-        </form>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="Seu nome" required>
+                <input
+                  type="text"
+                  name="name"
+                  value={form.name}
+                  onChange={handleChange}
+                  required
+                  autoComplete="name"
+                  placeholder="Nome completo"
+                  className={fieldClass}
+                />
+              </Field>
+              <Field label="Empresa / Planta">
+                <input
+                  type="text"
+                  name="company"
+                  value={form.company}
+                  onChange={handleChange}
+                  autoComplete="organization"
+                  placeholder="Opcional (ex.: Usina / Refinaria)"
+                  className={fieldClass}
+                />
+              </Field>
+            </div>
+
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="E-mail" required>
+                <input
+                  type="email"
+                  name="email"
+                  value={form.email}
+                  onChange={handleChange}
+                  required
+                  autoComplete="email"
+                  placeholder="nome@empresa.com.br"
+                  className={fieldClass}
+                />
+              </Field>
+              <Field label="Telefone / WhatsApp" required>
+                <input
+                  type="tel"
+                  name="phone"
+                  value={form.phone}
+                  onChange={handleChange}
+                  required
+                  autoComplete="tel"
+                  placeholder="(84) 9 9999-9999"
+                  className={fieldClass}
+                />
+              </Field>
+            </div>
+
+            <Field label="Escopo, localização e prazo estimado" required>
+              <textarea
+                name="message"
+                value={form.message}
+                onChange={handleChange}
+                required
+                rows={4}
+                placeholder="Descreva o equipamento, metragem estimada, cidade/estado da planta ou data de parada..."
+                className={`${fieldClass} min-h-28 resize-y [field-sizing:content]`}
+              />
+            </Field>
+
+            {sentNotice && (
+              <p role="status" className="border-l-2 border-brand-500 bg-ink-950 px-3.5 py-2.5 font-mono text-xs text-zinc-200">
+                Mensagem estruturada enviada para o WhatsApp da Baracho. Caso a janela não tenha aberto, use (84) 9 9926-3052.
+              </p>
+            )}
+
+            <div className="mt-1 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <button type="submit" className="btn btn-primary min-h-12 w-full uppercase sm:w-auto sm:px-8" data-magnetic="0.2">
+                <Roll>Enviar escopo via WhatsApp</Roll>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M5 12h14m0 0l-6-6m6 6l-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              <p className="font-mono text-[0.62rem] tracking-[0.14em] text-zinc-500 uppercase">
+                Retorno técnico direto · Sem intermediários
+              </p>
+            </div>
+          </form>
         </div>
       </div>
     </section>
