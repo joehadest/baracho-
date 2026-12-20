@@ -5,6 +5,8 @@ import { useGSAP } from '@gsap/react'
 
 gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP)
 gsap.defaults({ ease: 'expo.out', duration: 1.1 })
+// Evita recalcular todos os pins quando a barra de endereço do navegador mobile abre/fecha
+ScrollTrigger.config({ ignoreMobileResize: true, limitCallbacks: true })
 
 export { gsap, ScrollTrigger, SplitText, useGSAP }
 

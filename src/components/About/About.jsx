@@ -33,9 +33,8 @@ const About = () => {
   useGSAP(
     () => {
       const mm = gsap.matchMedia()
-      mm.add(MQ.motion, () => {
-        primeTransforms(root.current, '[data-about-img], [data-about-badge], [data-pillar-line], [data-pillar-in], [data-value]')
-        // Foto revelada por cortina + parallax interno
+      mm.add(MQ.desktop, () => {
+        primeTransforms(root.current, '[data-about-img], [data-about-badge]')
         gsap.fromTo(
           '[data-about-photo]',
           { clipPath: 'inset(100% 0% 0% 0%)' },
@@ -56,11 +55,13 @@ const About = () => {
             scrollTrigger: { trigger: '[data-about-photo]', start: 'top bottom', end: 'bottom top', scrub: true },
           }
         )
+      })
+      mm.add(MQ.motion, () => {
+        primeTransforms(root.current, '[data-about-badge], [data-pillar-line], [data-pillar-in], [data-value]')
         gsap.from('[data-about-badge]', {
-          yPercent: 40,
+          yPercent: 30,
           autoAlpha: 0,
-          duration: 1.0,
-          delay: 0.75,
+          duration: 0.9,
           scrollTrigger: { trigger: '[data-about-photo]', start: 'top 82%', once: true },
         })
 

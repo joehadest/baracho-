@@ -71,7 +71,7 @@ const Anatomy = () => {
         seq.load()
         io.disconnect()
       },
-      { rootMargin: '150% 0px' }
+      { rootMargin: window.innerWidth < 1024 ? '55% 0px' : '110% 0px' }
     )
     io.observe(root.current)
 
@@ -92,7 +92,7 @@ const Anatomy = () => {
         const st = ScrollTrigger.create({
           trigger: root.current,
           start: 'top top',
-          end: () => `+=${window.innerHeight * 2.5}`,
+          end: () => `+=${window.innerHeight * (window.innerWidth < 1024 ? 1.85 : 2.5)}`,
           pin: true,
           scrub: 0.4,
           anticipatePin: 1,
@@ -231,7 +231,7 @@ const Anatomy = () => {
                   <button
                     type="button"
                     onClick={() => setInspect3D(true)}
-                    className="inline-flex items-center gap-2 rounded-[2px] border border-white/25 bg-ink-900/95 px-3 py-1.5 font-mono text-[0.64rem] tracking-[0.16em] text-white uppercase backdrop-blur-sm transition hover:border-brand-500 hover:bg-brand-500"
+                    className="inline-flex items-center gap-2 rounded-[2px] border border-white/25 bg-ink-900 px-3 py-1.5 font-mono text-[0.64rem] tracking-[0.16em] text-white uppercase transition hover:border-brand-500 hover:bg-brand-500"
                   >
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                       <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />

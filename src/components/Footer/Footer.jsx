@@ -217,12 +217,12 @@ const Footer = () => {
         </div>
       </div>
 
-      {/* Botão flutuante arquitetônico (recolhe automaticamente ao entrar no rodapé) */}
+      {/* Botão flutuante arquitetônico (somente GPU transform/opacity, sem backdrop-blur nem transition-all) */}
       <button
         type="button"
         onClick={() => scrollToTarget(0, { offset: 0 })}
         aria-label="Voltar ao topo"
-        className={`fixed right-5 bottom-5 z-40 grid size-11 place-items-center rounded-[2px] border border-brand-500 bg-ink-950/90 text-white backdrop-blur-sm transition-all duration-500 hover:bg-brand-500 sm:right-8 sm:bottom-8 ${
+        className={`fixed right-5 bottom-5 z-40 grid size-11 place-items-center rounded-[2px] border border-brand-500 bg-ink-950 text-white transition-[opacity,transform,background-color] duration-300 hover:bg-brand-500 sm:right-8 sm:bottom-8 ${
           showTop && !inFooter ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-6 opacity-0'
         }`}
       >

@@ -9,8 +9,10 @@ const highlights = ['segurança', 'rigor', 'técnico', 'operar.']
 
 /**
  * 1) Manifesto: as palavras "acendem" uma a uma conforme o scroll (scrub).
- * 2) Zoom fixado: o quadro central cresce de um recorte até ocupar a tela inteira,
- *    revelando o tanque industrial 3D (Blender Cycles) e a telemetria NR-35.
+ * 2) Zoom fixado:
+ *    - Desktop (>=1024px): clipPath inset expande até tela cheia + palavras ACESSO/ALTURA se separam.
+ *    - Mobile (<1024px): usa apenas transform (scale/opacity na GPU, sem clipPath em scrub)
+ *      para manter 60fps constantes e zero engasgo no toque.
  */
 const Manifesto = () => {
   const root = useRef(null)
@@ -19,13 +21,12 @@ const Manifesto = () => {
     () => {
       const mm = gsap.matchMedia()
 
+      // --- Palavras acendendo (GPU opacity)
       mm.add(MQ.motion, () => {
-        // --- Palavras acendendo no scroll
         const split = SplitText.create('[data-manifesto]', { type: 'words', wordsClass: 'mf-word' })
-        primeTransforms(root.current, '[data-zoom-img], [data-climber], [data-annot], [data-zoom-word], [data-zoom-caption] > *')
         gsap.fromTo(
           split.words,
-          { opacity: 0.14 },
+          { opacity: 0.16 },
           {
             opacity: 1,
             ease: 'none',
@@ -33,23 +34,29 @@ const Manifesto = () => {
             scrollTrigger: { trigger: '[data-manifesto]', start: 'top 82%', end: 'bottom 45%', scrub: true },
           }
         )
+        return () => split.revert()
+      })
 
-        // --- Zoom fixado
+      // --- Zoom fixado (Desktop: clipPath completo)
+      mm.add(MQ.desktop, () => {
+        primeTransforms(root.current, '[data-zoom-img], [data-climber], [data-annot], [data-zoom-word], [data-zoom-caption] > *')
         const zoom = gsap.timeline({
           defaults: { ease: 'none' },
           scrollTrigger: {
             trigger: '[data-zoom]',
             start: 'top top',
-            end: '+=180%',
+            end: '+=170%',
             pin: true,
             scrub: 1,
             anticipatePin: 1,
           },
         })
-        const startClip = () =>
-          window.innerWidth < 768 ? 'inset(24% 6% 24% 6% round 4px)' : 'inset(24% 26% 24% 26% round 4px)'
         zoom
-          .fromTo('[data-zoom-frame]', { clipPath: startClip }, { clipPath: 'inset(0% 0% 0% 0% round 0px)', duration: 1 })
+          .fromTo(
+            '[data-zoom-frame]',
+            { clipPath: 'inset(24% 26% 24% 26% round 4px)' },
+            { clipPath: 'inset(0% 0% 0% 0% round 0px)', duration: 1 }
+          )
           .fromTo('[data-zoom-img]', { scale: 1.24 }, { scale: 1, duration: 1 }, 0)
           .fromTo('[data-climber]', { y: -36 }, { y: 58, stagger: 0.08, duration: 1.1 }, 0)
           .fromTo('[data-annot]', { y: -30, autoAlpha: 0 }, { y: 42, autoAlpha: 1, duration: 1.1 }, 0.22)
@@ -57,8 +64,28 @@ const Manifesto = () => {
           .to('[data-zoom-word="r"]', { yPercent: 80, xPercent: 14, autoAlpha: 0, duration: 0.7 }, 0)
           .from('[data-zoom-caption] > *', { autoAlpha: 0, y: 44, stagger: 0.08, duration: 0.35 }, 0.74)
           .to({}, { duration: 0.25 })
+      })
 
-        return () => split.revert()
+      // --- Zoom fixado (Mobile: 100% transform/opacity na GPU, sem clip-path em scrub)
+      mm.add('(max-width: 1023px) and (prefers-reduced-motion: no-preference)', () => {
+        primeTransforms(root.current, '[data-zoom-frame], [data-zoom-word], [data-zoom-caption] > *')
+        const zoom = gsap.timeline({
+          defaults: { ease: 'none' },
+          scrollTrigger: {
+            trigger: '[data-zoom]',
+            start: 'top top',
+            end: '+=105%',
+            pin: true,
+            scrub: 0.6,
+            anticipatePin: 1,
+          },
+        })
+        zoom
+          .fromTo('[data-zoom-frame]', { scale: 0.78, opacity: 0.88 }, { scale: 1, opacity: 1, duration: 1 }, 0)
+          .to('[data-zoom-word="l"]', { yPercent: -55, autoAlpha: 0, duration: 0.65 }, 0)
+          .to('[data-zoom-word="r"]', { yPercent: 55, autoAlpha: 0, duration: 0.65 }, 0)
+          .from('[data-zoom-caption] > *', { autoAlpha: 0, y: 28, stagger: 0.08, duration: 0.35 }, 0.68)
+          .to({}, { duration: 0.2 })
       })
     },
     { scope: root }
@@ -67,7 +94,7 @@ const Manifesto = () => {
   return (
     <div ref={root}>
       {/* Manifesto editorial assimétrico */}
-      <section id="manifesto" className="relative py-28 sm:py-40" aria-label="Manifesto">
+      <section id="manifesto" className="relative py-24 sm:py-36" aria-label="Manifesto">
         <div className="container-x grid gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="flex flex-col justify-between lg:col-span-3 lg:border-r lg:border-line lg:pr-8">
             <p className="eyebrow">
@@ -113,7 +140,7 @@ const Manifesto = () => {
           </span>
         </div>
 
-        <div data-zoom-frame className="absolute inset-0 overflow-hidden">
+        <div data-zoom-frame className="absolute inset-0 overflow-hidden will-change-transform">
           <RopeAccessArt data-zoom-img className="h-full w-full origin-[54%_48%]" />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/35 to-transparent" />
         </div>

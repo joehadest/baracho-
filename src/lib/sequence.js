@@ -1,19 +1,32 @@
 /**
- * Player de sequência de imagens num <canvas> (técnica "scroll-scrub" da Apple).
+ * Player de sequência de imagens num <canvas> (técnica "scroll-scrub").
  *
- * - Escolhe a versão do quadro pelo tamanho da tela (d = desktop, m = celular).
- * - Carrega em ordem progressiva (1 a cada 8, depois 4, 2, 1): com poucos
- *   quadros baixados a animação já funciona, e vai ficando mais fluida.
- * - Se o quadro pedido ainda não chegou, desenha o mais próximo disponível.
+ * Otimizado para dispositivos móveis:
+ * - No celular (`variant === 'm'`) carrega 1 a cada 3 quadros (48 quadros em vez de 144),
+ *   cortando ~67% da memória RAM decodificada e da banda sem perder fluidez no scroll.
+ * - Fila com concorrência limitada (4 conexões no celular / 6 no desktop) evita
+ *   disparar 144 requisições simultâneas que travam a thread principal.
+ * - DPR limitado a 1.5 no celular para reduzir custo de preenchimento da GPU.
  */
-export const createSequence = ({ name, frames, canvas, background = '#0b0b0d' }) => {
+export const createSequence = ({ name, frames, canvas, background = '#09090b' }) => {
   const ctx = canvas.getContext('2d', { alpha: false })
-  const variant = Math.min(window.innerWidth, window.innerHeight * 1.2) < 700 ? 'm' : 'd'
+  const isMobile = Math.min(window.innerWidth, window.innerHeight * 1.2) < 700
+  const variant = isMobile ? 'm' : 'd'
+  const stride = isMobile ? 3 : 1
+  const maxConcurrent = isMobile ? 4 : 6
+
+  // Índices efetivos carregados (no mobile: 0, 3, 6, ..., 143)
+  const activeIndices = []
+  for (let i = 0; i < frames; i += stride) activeIndices.push(i)
+  if (activeIndices.at(-1) !== frames - 1) activeIndices.push(frames - 1)
+
   const url = (i) => `/sequences/${name}/${variant}/${String(i + 1).padStart(4, '0')}.webp`
   const imgs = new Array(frames)
   let current = 0
   let started = false
   let destroyed = false
+  let queue = []
+  let inFlight = 0
 
   const nearest = (i) => {
     for (let d = 0; d < frames; d++) {
@@ -30,7 +43,7 @@ export const createSequence = ({ name, frames, canvas, background = '#0b0b0d' })
     ctx.fillRect(0, 0, w, h)
     if (!entry) return
     const { img } = entry
-    const s = Math.min(w / img.naturalWidth, h / img.naturalHeight) // "contain"
+    const s = Math.min(w / img.naturalWidth, h / img.naturalHeight)
     const dw = img.naturalWidth * s
     const dh = img.naturalHeight * s
     ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh)
@@ -38,48 +51,68 @@ export const createSequence = ({ name, frames, canvas, background = '#0b0b0d' })
 
   const resize = () => {
     const r = canvas.getBoundingClientRect()
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    canvas.width = Math.max(1, Math.round(r.width * dpr))
-    canvas.height = Math.max(1, Math.round(r.height * dpr))
+    const maxDpr = isMobile ? 1.5 : 2
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr)
+    const nextW = Math.max(1, Math.round(r.width * dpr))
+    const nextH = Math.max(1, Math.round(r.height * dpr))
+    if (canvas.width === nextW && canvas.height === nextH) return
+    canvas.width = nextW
+    canvas.height = nextH
     paint()
   }
 
   const order = () => {
-    // primeiro e último quadros, depois 1 a cada 8, 4, 2 e o resto
-    const seen = new Set([0, frames - 1])
-    const out = [0, frames - 1]
-    for (const stride of [8, 4, 2, 1]) {
-      for (let i = 0; i < frames; i += stride) {
-        if (seen.has(i)) continue
-        seen.add(i)
-        out.push(i)
+    // Primeiro e último quadros, depois progressão 1/8, 1/4, 1/2 e restante
+    const seen = new Set([activeIndices[0], activeIndices.at(-1)])
+    const out = [activeIndices[0], activeIndices.at(-1)]
+    for (const step of [8, 4, 2, 1]) {
+      for (let k = 0; k < activeIndices.length; k += step) {
+        const idx = activeIndices[k]
+        if (seen.has(idx)) continue
+        seen.add(idx)
+        out.push(idx)
       }
     }
     return out
   }
 
-  const load = (only) => {
-    if (started && !only) return
-    started = true
-    for (const i of only ?? order()) {
+  const pump = () => {
+    if (destroyed) return
+    while (inFlight < maxConcurrent && queue.length > 0) {
+      const i = queue.shift()
       if (imgs[i]) continue
       const img = new Image()
       img.decoding = 'async'
       const entry = { img, ready: false }
       imgs[i] = entry
-      img.onload = () => {
-        if (destroyed) return
-        entry.ready = true
-        // redesenha se este quadro está mais perto do pedido do que o atual
-        if (Math.abs(i - current) <= 8) paint()
+      inFlight++
+      const done = (ok) => {
+        inFlight--
+        if (!destroyed && ok) {
+          entry.ready = true
+          if (Math.abs(i - current) <= stride * 4) paint()
+        }
+        pump()
       }
+      img.onload = () => done(true)
+      img.onerror = () => done(false)
       img.src = url(i)
     }
   }
 
-  /** p de 0 a 1 */
+  const load = (only) => {
+    if (started && !only) return
+    if (!only) started = true
+    const list = only ?? order()
+    for (const i of list) {
+      if (!imgs[i]) queue.push(i)
+    }
+    pump()
+  }
+
   const seek = (p) => {
-    const next = Math.round(Math.min(1, Math.max(0, p)) * (frames - 1))
+    const clamped = Math.min(1, Math.max(0, p))
+    const next = Math.round(clamped * (frames - 1))
     if (next === current) return
     current = next
     paint()
@@ -94,7 +127,12 @@ export const createSequence = ({ name, frames, canvas, background = '#0b0b0d' })
     },
     destroy: () => {
       destroyed = true
-      imgs.forEach((e) => e && (e.img.onload = null))
+      queue = []
+      imgs.forEach((e) => {
+        if (!e) return
+        e.img.onload = null
+        e.img.onerror = null
+      })
     },
   }
 }

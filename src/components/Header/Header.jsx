@@ -10,37 +10,81 @@ const navItems = [
   { code: '05', name: 'Contato', href: '#contact' },
 ]
 
+/**
+ * Cabeçalho fixo com altura constante (zero layout shift / zero transition-all).
+ * - Mobile (<1024px): sempre estável no topo e sem backdrop-blur em scroll (elimina flicks).
+ * - Desktop (>=1024px): esconde apenas após rolagem sustentada (>72px) e reaparece (>28px),
+ *   usando somente transform na GPU.
+ */
 const Header = () => {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [active, setActive] = useState('#home')
   const [hidden, setHidden] = useState(false)
 
-  // Fundo ao rolar + esconde ao descer / reaparece ao subir
   useEffect(() => {
     let lastY = window.scrollY
-    const onScroll = () => {
-      const y = window.scrollY
-      setScrolled(y > 24)
-      if (Math.abs(y - lastY) > 6) {
-        setHidden(y > lastY && y > 400)
+    let anchorY = lastY
+    let lastDir = 0
+    let rafId = 0
+
+    const update = () => {
+      rafId = 0
+      const y = Math.max(0, window.scrollY)
+      const nextScrolled = y > 24
+      setScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled))
+
+      // No mobile, mantém o header sempre estável para não brigar com a barra de URL nativa
+      const isDesktop = window.innerWidth >= 1024
+      if (!isDesktop || y <= 360) {
+        setHidden((prev) => (prev ? false : prev))
+        lastY = y
+        anchorY = y
+        lastDir = 0
+        return
+      }
+
+      const delta = y - lastY
+      if (delta !== 0) {
+        const dir = delta > 0 ? 1 : -1
+        if (dir !== lastDir) {
+          anchorY = lastY
+          lastDir = dir
+        }
+        const traveled = Math.abs(y - anchorY)
+        if (dir === 1 && traveled > 72) {
+          setHidden((prev) => (prev ? prev : true))
+        } else if (dir === -1 && traveled > 28) {
+          setHidden((prev) => (prev ? false : prev))
+        }
         lastY = y
       }
     }
-    onScroll()
+
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(update)
+    }
+
+    update()
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId)
+      window.removeEventListener('scroll', onScroll)
+    }
   }, [])
 
-  // Destaca o link da seção visível
+  // Destaca o link da seção visível apenas em desktop (onde os links ficam visíveis no header)
   useEffect(() => {
     const ids = ['#home', ...navItems.map((i) => i.href)]
     const sections = ids.map((id) => document.querySelector(id)).filter(Boolean)
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) setActive(`#${entry.target.id}`)
-        })
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const id = `#${entry.target.id}`
+            setActive((prev) => (prev === id ? prev : id))
+          }
+        }
       },
       { rootMargin: '-40% 0px -50% 0px' }
     )
@@ -57,20 +101,22 @@ const Header = () => {
   return (
     <>
       <header
-        className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ease-(--ease-out-expo) ${
+        className={`fixed inset-x-0 top-0 z-50 h-16 border-b [contain:layout_style] transition-transform duration-300 ease-(--ease-out-expo) will-change-transform lg:h-[4.5rem] ${
           hidden && !menuOpen ? '-translate-y-full' : 'translate-y-0'
         } ${
           scrolled || menuOpen
-            ? 'border-b border-line bg-ink-950/90 py-3 backdrop-blur-md'
-            : 'border-b border-transparent py-5'
+            ? 'border-line bg-ink-950/96 lg:bg-ink-950/92'
+            : 'border-transparent bg-ink-950/75 lg:bg-transparent'
         }`}
       >
-        <div className="container-x flex items-center justify-between gap-6">
+        <div className="container-x flex h-full items-center justify-between gap-6">
           <a href="#home" onClick={close} className="group flex items-center gap-3" aria-label="Baracho — início">
             <img
               src="/images/logo/BARACHO.png"
               alt=""
-              className="size-10 object-contain transition-transform duration-500 ease-(--ease-out-expo) group-hover:-rotate-6"
+              width="40"
+              height="40"
+              className="size-9 object-contain transition-transform duration-500 ease-(--ease-out-expo) group-hover:-rotate-6 lg:size-10"
             />
             <span className="flex flex-col leading-none">
               <span className="font-display text-2xl font-bold tracking-[0.06em] text-white">BARACHO</span>
@@ -121,7 +167,7 @@ const Header = () => {
               onClick={() => setMenuOpen(!menuOpen)}
               aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
               aria-expanded={menuOpen}
-              className="relative grid size-11 place-items-center rounded-[2px] border border-line-strong bg-ink-950/70 transition-colors hover:border-white/40 lg:hidden"
+              className="relative grid size-10 place-items-center rounded-[2px] border border-line-strong bg-ink-950 transition-colors hover:border-white/40 lg:hidden"
             >
               <span className={`absolute h-px w-5 bg-white transition-transform duration-300 ${menuOpen ? 'rotate-45' : '-translate-y-1.5'}`} />
               <span className={`absolute h-px w-5 bg-white transition-opacity duration-300 ${menuOpen ? 'opacity-0' : ''}`} />
@@ -131,10 +177,11 @@ const Header = () => {
         </div>
       </header>
 
-      {/* Menu mobile — fora do <header> para preservar position:fixed sem containing block */}
+      {/* Menu mobile — montado apenas quando aberto ou com transição leve só em opacity */}
       <div
-        className={`fixed inset-0 z-40 bg-ink-950 pt-[4.5rem] transition-all duration-500 ease-(--ease-out-expo) lg:hidden ${
-          menuOpen ? 'visible opacity-100' : 'invisible opacity-0'
+        aria-hidden={!menuOpen}
+        className={`fixed inset-0 z-40 bg-ink-950 pt-16 transition-opacity duration-300 ease-(--ease-out-expo) lg:hidden ${
+          menuOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >
         <nav className="container-x flex h-full flex-col justify-between py-8" aria-label="Menu mobile">
@@ -143,11 +190,12 @@ const Header = () => {
               <li key={item.href} className="border-b border-line">
                 <a
                   href={item.href}
+                  tabIndex={menuOpen ? 0 : -1}
                   onClick={close}
-                  className={`flex items-baseline gap-4 py-4 font-display text-4xl font-bold uppercase transition-all duration-500 ${
-                    menuOpen ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
+                  className={`flex items-baseline gap-4 py-4 font-display text-4xl font-bold uppercase transition-transform duration-300 ${
+                    menuOpen ? 'translate-y-0' : 'translate-y-3'
                   } ${active === item.href ? 'text-brand-500' : 'text-white'}`}
-                  style={{ transitionDelay: menuOpen ? `${80 + i * 45}ms` : '0ms' }}
+                  style={{ transitionDelay: menuOpen ? `${40 + i * 35}ms` : '0ms' }}
                 >
                   <span className="font-mono text-xs text-zinc-500">{item.code}</span>
                   {item.name}
@@ -161,7 +209,7 @@ const Header = () => {
               <span>(84) 9 9926-3052</span>
               <span>comercial@barachorn.com</span>
             </div>
-            <a href="#contact" onClick={close} className="btn btn-primary w-full uppercase">
+            <a href="#contact" tabIndex={menuOpen ? 0 : -1} onClick={close} className="btn btn-primary w-full uppercase">
               Solicitar proposta técnica
             </a>
           </div>

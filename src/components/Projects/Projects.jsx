@@ -138,7 +138,7 @@ const Projects = () => {
                   decoding="async"
                   className="h-full w-full object-cover object-center transition-transform duration-700 ease-(--ease-out-expo) group-hover:scale-[1.04]"
                 />
-                <span className="absolute top-2.5 right-2.5 grid size-8 place-items-center rounded-[2px] border border-white/15 bg-ink-950/80 text-white opacity-0 backdrop-blur-sm transition duration-400 group-hover:opacity-100">
+                <span className="absolute top-2.5 right-2.5 hidden size-8 place-items-center rounded-[2px] border border-white/15 bg-ink-950/90 text-white opacity-0 transition-opacity duration-300 group-hover:opacity-100 lg:grid">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>

@@ -4,15 +4,17 @@ import 'lenis/dist/lenis.css'
 import { gsap, ScrollTrigger, reducedMotion, scrollToTarget, setLenis } from '../../lib/motion'
 
 /**
- * Scroll suave com Lenis, sincronizado ao ticker do GSAP para que
- * os ScrollTriggers (pin, scrub, parallax) fiquem perfeitamente alinhados.
- * Também intercepta links "#âncora" para rolar suavemente com offset do header.
+ * Scroll suave com Lenis apenas em dispositivos com ponteiro fino (mouse/trackpad).
+ * Em mobile/touch, mantemos a rolagem nativa acelerada por hardware (120Hz) sem
+ * disputar gestos ou travar a thread principal.
+ * Recalcula ScrollTriggers apenas quando a LARGURA muda (ignora barra de URL mobile).
  */
 const SmoothScroll = () => {
   useEffect(() => {
     let lenis = null
+    const isFinePointer = window.matchMedia('(pointer: fine)').matches
 
-    if (!reducedMotion()) {
+    if (!reducedMotion() && isFinePointer) {
       lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 1, anchors: false })
       setLenis(lenis)
       lenis.on('scroll', ScrollTrigger.update)
@@ -35,16 +37,22 @@ const SmoothScroll = () => {
     }
     document.addEventListener('click', onClick)
 
-    // Fontes, imagens e redimensionamento alteram alturas → recalcula os gatilhos (previne desync dos pins)
     document.fonts?.ready.then(() => ScrollTrigger.refresh())
     const onLoad = () => ScrollTrigger.refresh()
+
+    // Só refaz cálculos de pin quando a largura realmente muda (rotação/resize desktop).
+    // Mudanças apenas de altura no celular vêm da barra de endereço e causavam flicks.
+    let lastWidth = window.innerWidth
     let resizeTimer = null
     const onResize = () => {
+      const nextWidth = window.innerWidth
+      if (nextWidth === lastWidth) return
+      lastWidth = nextWidth
       clearTimeout(resizeTimer)
       resizeTimer = setTimeout(() => {
         lenis?.resize()
         ScrollTrigger.refresh()
-      }, 180)
+      }, 220)
     }
     window.addEventListener('load', onLoad)
     window.addEventListener('resize', onResize, { passive: true })

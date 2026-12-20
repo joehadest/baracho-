@@ -5,9 +5,11 @@
  */
 const RopeAccessArt = ({ className = '', ...rest }) => (
   <div className={`relative overflow-hidden bg-ink-950 ${className}`} {...rest}>
-    {/* Render 3D Cycles do tanque industrial com cordas, escada marinheiro e rack de tubulações */}
+    {/* Render 3D Cycles do tanque industrial (versão 840w leve no mobile, 1600w no desktop) */}
     <img
       src="/images/scenes/alpinismo-tank-3d.webp"
+      srcSet="/images/scenes/alpinismo-tank-3d-m.webp 840w, /images/scenes/alpinismo-tank-3d.webp 1600w"
+      sizes="100vw"
       alt="Tanque industrial metálico com sistema de acesso por cordas, guarda-corpo perimetral e rack de tubulações isoladas"
       loading="lazy"
       decoding="async"

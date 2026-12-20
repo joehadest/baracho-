@@ -20,7 +20,6 @@ function App() {
       <SmoothScroll />
       <Preloader />
       <Cursor />
-      <div className="film-grain" aria-hidden="true" />
       <div className="scroll-progress" aria-hidden="true" />
       <Header />
       <main className="overflow-x-clip">

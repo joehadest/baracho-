@@ -177,15 +177,17 @@ const Featured = () => {
               <img
                 data-feat-img
                 src={project.image}
+                srcSet={`${project.image.replace('/images/cases/', '/images/cases/m/')} 540w, ${project.image} 900w`}
+                sizes="(min-width: 1024px) 38vw, (min-width: 640px) 46vw, 80vw"
                 alt={`${project.title} — ${project.client} (${project.location})`}
                 loading="lazy"
                 decoding="async"
-                className="h-full w-full scale-[1.16] object-cover transition-[scale,filter] duration-700 ease-(--ease-out-expo) group-hover:scale-[1.22]"
+                className="h-full w-full object-cover transition-transform duration-700 ease-(--ease-out-expo) lg:scale-[1.16] lg:group-hover:scale-[1.22]"
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950/65 via-transparent to-ink-950/25" />
 
-              {/* Tag de planta / estado */}
-              <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 border border-white/15 bg-ink-950/80 px-2.5 py-1 font-mono text-[0.62rem] tracking-[0.18em] text-zinc-200 uppercase backdrop-blur-sm">
+              {/* Tag de planta / estado (sem backdrop-blur para 60fps no mobile) */}
+              <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 border border-white/15 bg-ink-950/92 px-2.5 py-1 font-mono text-[0.62rem] tracking-[0.18em] text-zinc-200 uppercase">
                 <span className="text-brand-400">{project.state}</span>
                 <span className="text-zinc-600">/</span>
                 <span>{project.client}</span>

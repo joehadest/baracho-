@@ -259,7 +259,7 @@ const Services = () => {
                               alt={s.title}
                               loading="lazy"
                               decoding="async"
-                              className={`aspect-[16/10] w-full object-cover sm:aspect-[4/5] ${s.photo ? 'contrast-[1.04]' : ''}`}
+                              className="aspect-[16/10] w-full object-cover sm:aspect-[4/5]"
                             />
                           </div>
                           <div>
@@ -304,11 +304,11 @@ const Services = () => {
                 decoding="async"
                 className={`absolute inset-0 h-full w-full object-cover transition-[opacity,scale] duration-700 ease-(--ease-out-expo) ${
                   hovered === i ? 'scale-100 opacity-100' : 'scale-108 opacity-0'
-                } ${s.photo ? 'contrast-[1.06]' : ''}`}
+                }`}
               />
             ))}
             {hovered !== null && (
-              <span className="absolute bottom-3 left-3 border border-white/15 bg-ink-950/85 px-2.5 py-1 font-mono text-[0.6rem] tracking-[0.18em] text-zinc-200 uppercase backdrop-blur-sm">
+              <span className="absolute bottom-3 left-3 border border-white/15 bg-ink-950/92 px-2.5 py-1 font-mono text-[0.6rem] tracking-[0.18em] text-zinc-200 uppercase">
                 {pad(hovered + 1)} · {services[hovered].code} — {services[hovered].title}
               </span>
             )}
