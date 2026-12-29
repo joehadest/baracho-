@@ -1,390 +1,119 @@
 @import "tailwindcss";
+/* componentes da versão anterior: não geram estilo */
+@source not "./components/{Anatomy,Featured,Manifesto,Marquee,Stats,motion}";
 
-/* ===========================
-   DESIGN TOKENS (Tailwind v4)
-   Direção: Monolito Industrial · Engenharia Bruta & Precisão Editorial
-   =========================== */
+@font-face {
+  font-family: Archivo;
+  src: url(/fonts/archivo.woff2) format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+/* O título da abertura espera a fonte: em Arial ele seria largo, e pularia para a versão estreita */
+@font-face {
+  font-family: "Archivo abertura";
+  src: url(/fonts/archivo.woff2) format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: block;
+}
+/* Arial ajustada à Archivo: se a fonte atrasar, o texto não pula de lugar */
+@font-face { font-family: "Archivo larga"; src: local("Arial Bold"), local("Arial"); size-adjust: 121%; ascent-override: 73%; descent-override: 17%; }
+@font-face { font-family: "Archivo texto"; src: local("Arial"); size-adjust: 97%; ascent-override: 91%; descent-override: 22%; }
+
 @theme {
-  --font-sans: "Barlow", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Barlow Condensed", "Barlow", ui-sans-serif, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  /* Vermelho industrial (uso cirúrgico: marcações de segurança, índices, datum) */
-  --color-brand-300: #ff7a7e;
-  --color-brand-400: #f2383e;
-  --color-brand-500: #e31e24;
-  --color-brand-600: #c0151b;
-  --color-brand-700: #8f1014;
-  --color-brand-900: #3a0a0c;
-
-  /* Obsidiana e aço fundido */
-  --color-ink-950: #09090b;
-  --color-ink-900: #101013;
-  --color-ink-850: #16161a;
-  --color-ink-800: #1e1e24;
-  --color-ink-700: #2b2b33;
-  --color-ink-600: #3d3d47;
-
-  /* Concreto mineral / papel técnico (contraste editorial) */
-  --color-paper-100: #f2efe9;
-  --color-paper-200: #e7e3da;
-  --color-paper-300: #d5cfc3;
-  --color-paper-ink: #101013;
-  --color-paper-muted: #52525b;
-  --color-paper-line: rgb(16 16 19 / 0.12);
-  --color-paper-line-strong: rgb(16 16 19 / 0.24);
-
-  /* Materiais reais de campo */
-  --color-alloy: #c9cfd8;
-  --color-mineral: #c59b49;
-
-  --color-line: rgb(255 255 255 / 0.085);
-  --color-line-strong: rgb(255 255 255 / 0.17);
-
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-
-  --animate-marquee: marquee 45s linear infinite;
-  --animate-fade-up: fade-up 0.9s var(--ease-out-expo) both;
-  --animate-nudge: nudge 1.8s var(--ease-out-expo) infinite;
-
-  @keyframes marquee {
-    from { transform: translateX(0); }
-    to { transform: translateX(-50%); }
-  }
-
-  @keyframes nudge {
-    0%, 100% { transform: translateX(0); }
-    40% { transform: translateX(8px); }
-  }
-
-  @keyframes fade-up {
-    from { opacity: 0; transform: translateY(24px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
+  --color-noite: #07031a;
+  --color-creme: #fff6df;
+  --color-alu: #d6dbdd;
+  --color-tinta: #150b2e;
+  --font-sans: Archivo, "Archivo texto", sans-serif;
 }
 
-/* ===========================
-   BASE
-   =========================== */
+/*
+ * Dois mundos. Térmico: a cor é temperatura (mesma escala de src/lib/termico.js).
+ * Visível: alumínio e tinta anil. O vermelho da marca é o meio da escala.
+ */
+:root {
+  --noite: #07031a;
+  --creme: #fff6df;
+  --alu: #d6dbdd; /* igual a PAGINA em src/cena/palco.js: o piso da cena é a própria página */
+  --alu-claro: #e9edee;
+  --alu-escuro: #b7c0c5;
+  --tinta: #150b2e;
+  --tinta-2: #4b4465;
+  --escala-cores: #07031a, #120839 10%, #2a0c6b 22%, #5a1190 34%, #96168f 46%, #c91e63 56%, #e02a2b 64%, #f4600f 74%, #fc9a12 84%, #ffd34a 93%, #fff8e1;
+  --margem: clamp(1.25rem, 4vw, 4.5rem);
+  --secao: clamp(6rem, 13vw, 13rem);
+  --corpo-g: clamp(1.08rem, 1.3vw, 1.38rem);
+  --sai: cubic-bezier(.16, 1, .3, 1);
+}
+[data-mundo='termico'] { --texto: var(--creme); }
+[data-mundo='visivel'] { --texto: var(--tinta); }
+
 @layer base {
   html {
-    -webkit-tap-highlight-color: transparent;
-    scrollbar-color: var(--color-ink-600) var(--color-ink-950);
+    background: var(--noite);
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
+    @media (prefers-reduced-motion: no-preference) { scroll-behavior: smooth; }
   }
-  /* Sem scroll-behavior: smooth aqui — o Lenis cuida da suavidade, e o
-     ScrollTrigger copiaria o "smooth" para o estilo inline, quebrando os pins. */
-
-  html:has(dialog[open]),
-  html.scroll-locked {
-    overflow: hidden;
-  }
-
   body {
-    @apply bg-ink-950 font-sans text-zinc-100 antialiased;
-    text-rendering: optimizeLegibility;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    font-weight: 430;
+    color: var(--tinta);
+    -webkit-font-smoothing: antialiased;
   }
-
-  h1, h2, h3, h4 {
+  h1, h2, h3 {
+    font-family: Archivo, "Archivo larga", sans-serif;
+    font-weight: 800;
+    font-stretch: 125%;
+    line-height: .9;
+    letter-spacing: -.035em;
     text-wrap: balance;
   }
-
-  p {
-    text-wrap: pretty;
-  }
-
-  ::selection {
-    @apply bg-brand-500 text-white;
-  }
-
-  :focus-visible {
-    @apply outline-2 outline-offset-2 outline-brand-400;
-  }
+  main { overflow-x: clip; } /* nada alarga a página no celular, nem enquanto a fonte não chegou */
+  /* as seções têm muito respiro em cima: a âncora para mais perto do título */
+  main > section[id]:not(#home) { scroll-margin-top: calc(var(--secao) * -.5); }
+  :focus-visible { outline: 3px solid #f4600f; outline-offset: 4px; }
+  ::selection { background: #f4600f; color: var(--noite); }
 }
 
-/* ===========================
-   COMPONENTES ARQUITETÔNICOS
-   =========================== */
-@layer components {
-  .container-x {
-    @apply mx-auto w-full max-w-[90rem] px-4 sm:px-6 lg:px-10;
-  }
+/* ---------- botões: esquentam rápido, esfriam devagar ---------- */
+@property --calor { syntax: '<number>'; inherits: true; initial-value: 0; }
 
-  /* Rótulo técnico "01 // Serviços" */
-  .eyebrow {
-    @apply inline-flex items-center gap-3 font-mono text-[0.7rem] font-medium tracking-[0.22em] text-brand-400 uppercase;
-  }
-  .eyebrow::before {
-    content: "";
-    @apply h-px w-7 bg-brand-500;
-  }
-
-  .eyebrow-paper {
-    @apply inline-flex items-center gap-3 font-mono text-[0.7rem] font-medium tracking-[0.22em] text-brand-600 uppercase;
-  }
-  .eyebrow-paper::before {
-    content: "";
-    @apply h-px w-7 bg-brand-600;
-  }
-
-  .heading-xl {
-    @apply font-display text-5xl leading-[0.89] font-bold tracking-[-0.02em] uppercase sm:text-6xl lg:text-[4.75rem];
-  }
-
-  /* Botões arquitetônicos: cantos precisos (2px), zero brilho neon de template SaaS */
-  .btn {
-    @apply inline-flex items-center justify-center gap-3 rounded-[2px] px-6 py-3.5 text-sm font-semibold tracking-[0.04em] transition duration-300 ease-(--ease-out-expo);
-  }
-  .btn-primary {
-    @apply border border-brand-500 bg-brand-500 text-white hover:border-brand-400 hover:bg-brand-400 active:scale-[0.985];
-  }
-  .btn-ghost {
-    @apply border border-line-strong bg-ink-950/80 text-zinc-100 hover:border-white/50 hover:bg-white/[0.06] active:scale-[0.985];
-  }
-  .btn-paper {
-    @apply border border-paper-ink bg-paper-ink text-paper-100 hover:border-brand-600 hover:bg-brand-600 active:scale-[0.985];
-  }
-
-  /* Mira técnica (datum) de 1px nos cruzamentos arquitetônicos */
-  .datum-mark {
-    @apply pointer-events-none select-none font-mono text-[0.65rem] leading-none text-zinc-600;
-  }
-
-  /* Grade técnica sutil */
-  .bg-blueprint {
-    background-image:
-      linear-gradient(var(--color-line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--color-line) 1px, transparent 1px);
-    background-size: 72px 72px;
-    mask-image: radial-gradient(ellipse at center, black 18%, transparent 74%);
-  }
-
-  .bg-blueprint-paper {
-    background-image:
-      linear-gradient(var(--color-paper-line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--color-paper-line) 1px, transparent 1px);
-    background-size: 72px 72px;
-    mask-image: radial-gradient(ellipse at center, black 22%, transparent 78%);
-  }
-
-  /* Textura fotográfica sutil em superfícies escuras */
-  .bg-noise::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: 0.038;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-}
-
-/* Textura de ruído removida de camada fixa global para manter 60fps constantes em GPUs mobile */
-
-/* ===========================
-   UTILITÁRIOS
-   =========================== */
-@utility no-scrollbar {
-  scrollbar-width: none;
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
-
-/* ===========================
-   ANIMAÇÕES DE SCROLL (CSS nativo)
-   =========================== */
-@keyframes reveal {
-  from { opacity: 0; transform: translateY(36px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes reveal-scale {
-  from { opacity: 0; transform: scale(0.95); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-@supports (animation-timeline: view()) {
-  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-    .reveal {
-      animation: reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 50%;
-    }
-    .reveal-scale {
-      animation: reveal-scale linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 55%;
-    }
-  }
-}
-
-/* ===========================
-   MOTION — suporte ao GSAP + CSS moderno
-   =========================== */
-.line-clip,
-.split-line-mask {
-  overflow: clip;
-  padding-block: 0.12em 0.1em;
-  margin-block: -0.12em -0.1em;
-}
-.hero-char {
-  will-change: transform;
-}
-
-/* Texto que rola no hover (cópia desenhada com text-shadow) */
-.roll {
+.botao {
+  --calor: var(--base, 0); /* no formulário, --base sobe com os campos preenchidos */
   display: inline-flex;
-  overflow: clip;
-  height: 1lh;
-}
-.roll-inner {
-  display: inline-block;
-  text-shadow: 0 1lh 0 currentColor;
-  transition: transform 0.6s var(--ease-out-expo);
-}
-:is(a, button):hover .roll-inner {
-  transform: translateY(-1lh);
-}
-
-/* Cursor seguidor (adapta contraste em superfícies escuras e concreto claro) */
-.cursor-ring {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 150;
-  display: none;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border: 1px solid rgb(255 255 255 / 0.48);
-  border-radius: 9999px;
-  pointer-events: none;
-  transition:
-    width 0.45s var(--ease-out-expo),
-    height 0.45s var(--ease-out-expo),
-    background-color 0.35s,
-    border-color 0.35s,
-    opacity 0.3s;
-}
-.has-cursor .cursor-ring {
-  display: grid;
-}
-.cursor-ring[data-theme="paper"] {
-  border-color: rgb(16 16 19 / 0.55);
-}
-.cursor-ring[data-state="hover"] {
-  width: 3.5rem;
-  height: 3.5rem;
-  border-color: var(--color-brand-500);
-  background: color-mix(in oklab, var(--color-brand-500) 10%, transparent);
-}
-.cursor-ring[data-state="label"] {
-  width: 6rem;
-  height: 6rem;
-  border-color: transparent;
-  background: var(--color-brand-500);
-}
-.cursor-ring[data-state="hidden"] {
-  width: 0.5rem;
-  height: 0.5rem;
-  opacity: 0 !important;
-}
-.cursor-label {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: white;
-  opacity: 0;
-  transition: opacity 0.3s;
-}
-.cursor-ring[data-state="label"] .cursor-label {
-  opacity: 1;
-}
-.has-cursor [data-cursor] {
-  cursor: none;
-}
-
-/* Indicador vertical "role" do hero */
-.scroll-cue::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--color-brand-500);
-  animation: scroll-cue 2.2s var(--ease-out-expo) infinite;
-}
-@keyframes scroll-cue {
-  0% { transform: translateY(-100%); }
-  60%, 100% { transform: translateY(100%); }
-}
-
-/* Barra de progresso da página — scroll-driven animation pura em CSS */
-.scroll-progress {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 60;
-  height: 2px;
-  transform-origin: left;
-  transform: scaleX(0);
-  background: var(--color-brand-500);
-  pointer-events: none;
-}
-@supports (animation-timeline: scroll()) {
-  .scroll-progress {
-    animation: grow-x linear both;
-    animation-timeline: scroll(root block);
+  align-items: center;
+  justify-content: center;
+  gap: .7em;
+  min-height: 3.6rem;
+  padding: .5em 1.35em .55em;
+  background: linear-gradient(90deg, var(--escala-cores)) calc((.625 + var(--calor) * .27) * 100%) 0 / 900% 100%;
+  color: #fff;
+  font-size: 1.18rem;
+  font-weight: 720;
+  font-stretch: 108%;
+  letter-spacing: -.01em;
+  line-height: 1.1;
+  transition: --calor 2.4s cubic-bezier(.1, .5, .3, 1), color .5s .35s;
+  .arrow { transition: transform .5s var(--sai); }
+  &:hover, &:focus-visible {
+    --calor: 1;
+    color: var(--noite);
+    transition: --calor .22s ease-out, color .12s;
+    .arrow { transform: translateX(.2em); }
   }
+  &:active { --calor: 1.35; }
 }
-@keyframes grow-x {
-  to { transform: scaleX(1); }
-}
-
-/* Texto contornado (marca d'água) que é preenchido de vermelho */
-.text-outline {
-  color: transparent;
-  -webkit-text-stroke: 1px var(--color-line-strong);
-}
-
-/* View Transitions (filtros e lightbox) */
-::view-transition-group(*) {
-  animation-duration: 0.6s;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-}
-html.vt-filter [data-project] {
-  view-transition-name: var(--vt-name);
-}
-::view-transition-new(lightbox-caption) {
-  animation: vt-caption-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-::view-transition-old(lightbox-caption) {
-  animation: vt-fade-out 0.2s ease both;
-}
-@keyframes vt-caption-in {
-  from { opacity: 0; transform: translateY(14px); }
-}
-@keyframes vt-fade-out {
-  to { opacity: 0; }
-}
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.35s;
-}
-
-/* Entrada do lightbox com @starting-style */
-dialog[open] {
-  opacity: 1;
-  transition: opacity 0.4s var(--ease-out-expo), overlay 0.4s allow-discrete, display 0.4s allow-discrete;
-}
-@starting-style {
-  dialog[open] {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+.elo {
+  position: relative;
+  &::after { content: ''; position: absolute; inset: -.65rem -.4rem; } /* área de toque confortável, sem mudar o desenho */
+  font-weight: 640;
+  text-decoration: underline 2px;
+  text-underline-offset: .28em;
+  text-decoration-color: color-mix(in srgb, currentColor 38%, transparent);
+  transition: text-decoration-color 1.4s, text-underline-offset .4s var(--sai);
+  &:hover { text-decoration-color: #f4600f; text-underline-offset: .4em; transition-duration: .12s, .4s; }
 }

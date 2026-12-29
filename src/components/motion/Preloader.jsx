@@ -1,7 +1,7 @@
 import { finishIntro, gsap, lockScroll, reducedMotion, useGSAP } from '../../lib/motion'
 
 // Tempo mínimo (desde o início da navegação) com a marca na tela, mesmo em conexões rápidas
-const MIN_VISIBLE_MS = 1400
+const MIN_VISIBLE_MS = 780
 
 const timeout = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -11,7 +11,8 @@ const heroReady = () => {
   if (!src) return Promise.resolve()
   const img = new Image()
   img.src = src // já veio pelo <link rel="preload"> do index.html
-  return Promise.race([img.decode().catch(() => {}), timeout(3000)])
+  const piece = document.querySelector('.hero-model img')
+  return Promise.race([Promise.all([img.decode(), piece?.decode()]).catch(() => {}), timeout(1800)])
 }
 
 // Dois quadros: o navegador conclui o primeiro layout/pintura antes de animarmos
@@ -25,7 +26,7 @@ const nextFrames = () => new Promise((r) => requestAnimationFrame(() => requestA
 const Preloader = () => {
   useGSAP(() => {
     const el = document.getElementById('preloader')
-    if (!el || reducedMotion()) {
+    if (!el || reducedMotion() || location.hash.length > 1) {
       el?.remove()
       lockScroll('intro', false)
       finishIntro()
@@ -63,15 +64,15 @@ const Preloader = () => {
       })
       tl.to(counter, {
         v: 100,
-        duration: 0.45,
+        duration: 0.32,
         ease: 'power2.out',
         onUpdate: () => num.style.setProperty('--pl-pct', Math.round(counter.v)),
       })
-        .to(bar, { scaleX: 1, duration: 0.45, ease: 'power2.out' }, '<')
-        .to(q('[data-logo], [data-tag], [data-meta]'), { yPercent: -110, duration: 0.6, ease: 'expo.in', stagger: 0.03 }, '-=0.05')
+        .to(bar, { scaleX: 1, duration: 0.32, ease: 'power2.out' }, '<')
+        .to(q('[data-logo], [data-tag], [data-meta]'), { yPercent: -110, duration: 0.46, ease: 'expo.in', stagger: 0.03 }, '-=0.05')
         .add(() => finishIntro(), '-=0.15')
-        .to(q('[data-panel="top"]'), { yPercent: -100, duration: 1.1 }, '<')
-        .to(q('[data-panel="bottom"]'), { yPercent: 100, duration: 1.1 }, '<')
+        .to(q('[data-panel="top"]'), { yPercent: -100, duration: 0.93 }, '<')
+        .to(q('[data-panel="bottom"]'), { yPercent: 100, duration: 0.93 }, '<')
         .to(q('[data-redline], [data-bar]'), { opacity: 0, duration: 0.6 }, '<')
     })
 

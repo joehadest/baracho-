@@ -1,0 +1,95 @@
+.anatomy {
+  position: relative;
+  overflow: clip;
+  background: var(--color-ink-950);
+  color: white;
+}
+.anatomy-layout {
+  position: relative;
+  height: 100svh;
+  min-height: 550px;
+  display: grid;
+  grid-template-columns: 42% 1fr;
+  grid-template-rows: auto 1fr;
+  align-content: center;
+  column-gap: 6%;
+  row-gap: clamp(1.3rem,4.5svh,4rem);
+  padding-block: max(5.5rem, 9svh) 6svh;
+}
+.anatomy-title { align-self: end; }
+.anatomy-title h2 { font-size: min(6.1vw,10.4svh,7rem); margin-top: 1.25rem; }
+.anatomy-stage {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1 / -1;
+  place-self: center;
+  height: min(78svh, 45vw, 49rem);
+  aspect-ratio: 1;
+  background:
+    linear-gradient(white,white) left top, linear-gradient(white,white) left bottom,
+    linear-gradient(white,white) right top, linear-gradient(white,white) right bottom;
+  background-size: 13px 1px;
+  background-repeat: no-repeat;
+}
+.anatomy-stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: inherit; background-size: 1px 13px; }
+.anatomy-stage canvas {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  mix-blend-mode: lighten;
+}
+[data-anat-glow] { position: absolute; inset: 0; background: radial-gradient(closest-side, #e31e2428, transparent); }
+.anatomy-frame { position: absolute; left: 1.55rem; top: 1rem; color: var(--color-muted); font-size: .66rem; }
+.anatomy-frame span { color: white; }
+.anatomy-line { position: absolute; right: 0; top: 25%; height: 50%; width: 1px; background: var(--color-line); }
+[data-anat-fill] { background: var(--color-brand-400); height: 100%; transform-origin: top; }
+.anatomy-steps li { border-top: 1px solid var(--color-line-strong); }
+.anatomy-steps li:last-child { border-bottom: 1px solid var(--color-line-strong); }
+.anatomy-steps button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  color: #a2a4a6;
+  padding-block: clamp(.65rem,2svh,1.5rem);
+  font: 600 clamp(1.3rem,2.25vw,2.5rem)/1.08 var(--font-display);
+  text-align: left;
+  text-transform: uppercase;
+  transition: color .3s;
+}
+.anatomy-steps button:is(:hover,[aria-pressed=true]) { color: white; }
+.anatomy-steps button .technical { width: 3.3rem; }
+.anatomy-steps [aria-pressed=true] .technical { color: var(--color-brand-400); }
+.anatomy-steps p { color: #c3c4c5; line-height: 1.44; }
+.step-details { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .4s var(--ease-out-expo), opacity .4s; }
+.step-details p { margin-left: 3.3rem; max-width: 25em; overflow: hidden; }
+.step-details[aria-hidden=false] { grid-template-rows: 1fr; opacity: 1; }
+.step-details p::after { content: ''; display: block; height: 1.3rem; }
+.step-summary { display: none; }
+@media (min-width:1024px) and (min-height:790px) {
+  .anatomy-layout { grid-template-rows: auto auto; }
+}
+@media (max-width:1023px), (max-height:649px) {
+  .anatomy-layout { grid-template-columns: 1fr; grid-template-rows: auto minmax(0,1fr) auto; row-gap: 2.8svh; padding-block: max(4.75rem, 9svh) 4svh; }
+  .anatomy-title h2 { font-size: clamp(2.1rem, min(10.5vw,6.5svh),4.5rem); margin-top: .65rem; }
+  .anatomy-title .eyebrow { font-size: .64rem; }
+  .anatomy-stage { grid-column: 1; grid-row: 2; height: auto; max-height: 100%; max-width: 100%; width: auto; }
+  .anatomy-stage { height: min(100%, 87vw); }
+  .anatomy-frame { top: .5rem; left: .95rem; font-size: .58rem; }
+  .anatomy-steps ol { display: flex; gap: .6rem; }
+  .anatomy-steps li { flex: 1; border: none !important; }
+  .anatomy-steps button {
+    min-height: 44px;
+    padding: .5rem 0;
+    border-top: 2px solid var(--color-line-strong);
+  }
+  .anatomy-steps button[aria-pressed=true] { border-color: var(--color-brand-500); }
+  .step-details, .anatomy-steps button span:last-child { display: none; }
+  .step-summary { display: block; min-height: 7rem; }
+  .step-summary h3 { font: 600 1.85rem/1.1 var(--font-display); text-transform: uppercase; margin-bottom: .45rem; }
+  .step-summary p { max-width: 32rem; }
+}
+@media (max-height:549px) and (min-width:640px) {
+  .anatomy-layout { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; min-height: 28rem; height: auto; }
+  .anatomy-stage { grid-column: 2; grid-row: 1 / -1; height: min(40vw, 21rem); }
+}

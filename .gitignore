@@ -37,3 +37,6 @@ Thumbs.db
 *.blend1
 # Blender: o .blend é recriado pelos scripts em blender/*.py
 *.blend
+
+# Vídeo e capa do Instagram: saem de `npm run video`
+divulgacao/

@@ -1,166 +1,102 @@
-import { useMemo, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
-import { gsap, MQ, ScrollTrigger, primeTransforms, useGSAP, viewTransition } from '../../lib/motion'
-import { allProjects, categoryLabel, projectFilters } from '../../data/projects'
-import SectionHeading from '../ui/SectionHeading'
-import { responsive, SIZES } from '../../lib/images'
-import Lightbox, { openLightbox } from '../ui/Lightbox'
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { estados, obras } from '../../data/fieldwork'
+import { caixa, contorno, linha, paradas } from '../../data/mapa'
+import Lightbox, { abrirFoto } from '../ui/Lightbox'
+import './projects.css'
 
-const pad = (n) => String(n).padStart(2, '0')
+const fim = estados.length - 1
+const limitar = (v) => Math.min(1, Math.max(0, v))
 
 const Projects = () => {
-  const [activeFilter, setActiveFilter] = useState('all')
-  const [selected, setSelected] = useState(null)
-  const root = useRef(null)
+  const lista = useRef(null)
+  const quente = useRef(null)
+  const [atual, setAtual] = useState(0)
+  const [aberta, setAberta] = useState(null)
 
-  const counts = useMemo(() => {
-    const map = { all: allProjects.length }
-    allProjects.forEach((p) => (map[p.category] = (map[p.category] || 0) + 1))
-    return map
+  // O vapor desce a costa junto com a rolagem. Em tela larga o mapa acompanha a lista, e a ponta
+  // fica no estado que está na tela; no celular ele percorre a linha toda enquanto o mapa passa.
+  useEffect(() => {
+    const itens = [...lista.current.children]
+    const largo = matchMedia('(min-width: 60rem)')
+    const paradasEm = estados.map(({ uf }) => paradas[uf].em)
+    let quadro = 0
+    const medir = () => {
+      quadro = 0
+      const alto = innerHeight
+      const secao = lista.current.parentElement.getBoundingClientRect()
+      if (secao.top > alto || secao.bottom < 0) return
+      let ponta
+      if (largo.matches) {
+        const meio = alto * 0.55
+        const centros = itens.map((el) => {
+          const r = el.getBoundingClientRect()
+          return r.top + Math.min(r.height / 2, alto * 0.4)
+        })
+        const i = Math.max(0, centros.findLastIndex((c) => c <= meio))
+        const k = i < fim ? limitar((meio - centros[i]) / (centros[i + 1] - centros[i])) : 0
+        ponta = paradasEm[i] + (paradasEm[Math.min(i + 1, fim)] - paradasEm[i]) * k
+      } else {
+        const r = quente.current.ownerSVGElement.getBoundingClientRect()
+        ponta = limitar((alto * 0.62 - (r.top + r.height / 2)) / (alto * 0.44))
+      }
+      quente.current.style.setProperty('--ponta', Math.max(0.012, ponta).toFixed(4))
+      let perto = 0
+      paradasEm.forEach((em, i) => { if (Math.abs(em - ponta) < Math.abs(paradasEm[perto] - ponta)) perto = i })
+      setAtual(perto)
+    }
+    const rolar = () => { quadro ||= requestAnimationFrame(medir) }
+    medir()
+    addEventListener('scroll', rolar, { passive: true })
+    addEventListener('resize', rolar)
+    return () => {
+      removeEventListener('scroll', rolar)
+      removeEventListener('resize', rolar)
+      cancelAnimationFrame(quadro)
+    }
   }, [])
 
-  const filters = projectFilters.filter((f) => counts[f.id])
-
-  const filtered = useMemo(
-    () => (activeFilter === 'all' ? allProjects : allProjects.filter((p) => p.category === activeFilter)),
-    [activeFilter]
-  )
-
-  // Cards entram em lotes conforme aparecem na tela
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia()
-      mm.add(MQ.motion, () => {
-        primeTransforms(root.current, '[data-project]')
-        gsap.set('[data-project]', { autoAlpha: 0, y: 56 })
-        const triggers = ScrollTrigger.batch('[data-project]', {
-          start: 'top 92%',
-          once: true,
-          onEnter: (batch) => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 1.1, stagger: 0.06, overwrite: true }),
-        })
-        return () => triggers.forEach((t) => t.kill())
-      })
-    },
-    { scope: root }
-  )
-
-  // Filtro com View Transitions: cada card desliza para sua nova posição
-  const changeFilter = (id) => {
-    if (id === activeFilter) return
-    const html = document.documentElement
-    const update = () => {
-      flushSync(() => setActiveFilter(id))
-      gsap.set('[data-project]', { autoAlpha: 1, y: 0 })
-    }
-    html.classList.add('vt-filter')
-    const vt = viewTransition(update)
-    const done = () => {
-      html.classList.remove('vt-filter')
-      ScrollTrigger.refresh()
-    }
-    if (vt) vt.finished.finally(done)
-    else done()
-  }
-
-  const open = (index, e) => openLightbox(e.currentTarget.querySelector('img'), filtered[index].image, () => setSelected(index))
-
   return (
-    <section ref={root} id="projects" className="relative scroll-mt-20 border-t border-line bg-ink-950 py-24 sm:py-32">
-      <div className="container-x">
-        <div className="flex flex-wrap items-end justify-between gap-8">
-          <SectionHeading
-            index="04"
-            eyebrow="Acervo técnico"
-            title={
-              <>
-                Catálogo de <span className="text-brand-500">execuções</span>
-              </>
-            }
-          >
-            Especialidades aplicadas em plataformas offshore, plantas químicas, caldeiras e estruturas industriais.
-            Filtre por frente de serviço e clique para ampliar.
-          </SectionHeading>
+    <section id="projects" class="obras" data-mundo="visivel">
+      <h2>Do Ceará ao Rio Grande do Sul</h2>
 
-          <p className="font-mono text-[0.68rem] tracking-[0.2em] text-zinc-500 uppercase tabular-nums">
-            Exibindo <span className="text-white">{pad(filtered.length)}</span> / {pad(allProjects.length)} registros
-          </p>
-        </div>
-
-        {/* Barra de filtros arquitetônica (sem pílulas genéricas) */}
-        <div
-          className="reveal no-scrollbar -mx-4 mt-12 flex gap-1 overflow-x-auto border-y border-line px-4 sm:mx-0 sm:flex-wrap sm:px-0"
-          role="toolbar"
-          aria-label="Filtrar projetos por especialidade"
-        >
-          {filters.map((filter) => {
-            const active = activeFilter === filter.id
-            return (
-              <button
-                key={filter.id}
-                type="button"
-                onClick={() => changeFilter(filter.id)}
-                aria-pressed={active}
-                className={`relative flex shrink-0 items-baseline gap-2 px-3.5 py-3.5 text-xs font-medium tracking-[0.06em] whitespace-nowrap uppercase transition-colors ${
-                  active ? 'text-white' : 'text-zinc-500 hover:text-zinc-200'
-                }`}
-              >
-                <span>{filter.label}</span>
-                <span className={`font-mono text-[0.62rem] tabular-nums ${active ? 'text-brand-400' : 'text-zinc-600'}`}>
-                  {pad(counts[filter.id])}
-                </span>
-                <span
-                  className={`absolute inset-x-0 bottom-0 h-0.5 origin-left bg-brand-500 transition-transform duration-400 ease-(--ease-out-expo) ${
-                    active ? 'scale-x-100' : 'scale-x-0'
-                  }`}
-                />
-              </button>
-            )
-          })}
-        </div>
-
-        {/* Galeria com enquadramento 2:3 preservando integralmente os cartões verticais */}
-        <div className="mt-10 grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-3 xl:grid-cols-4">
-          {filtered.map((project, index) => (
-            <button
-              key={project.image}
-              type="button"
-              data-project
-              data-cursor="Ver"
-              onClick={(e) => open(index, e)}
-              className="group flex flex-col self-start text-left"
-              style={{ '--vt-name': `project-${allProjects.indexOf(project)}` }}
-            >
-              <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[2px] border border-line bg-ink-900 transition-colors duration-500 group-hover:border-brand-500/70">
-                <img
-                  {...responsive(project.image, SIZES.grid)}
-                  alt={project.title}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full object-cover object-center transition-transform duration-700 ease-(--ease-out-expo) group-hover:scale-[1.04]"
-                />
-                <span className="absolute top-2.5 right-2.5 hidden size-8 place-items-center rounded-[2px] border border-white/15 bg-ink-950/90 text-white opacity-0 transition-opacity duration-300 group-hover:opacity-100 lg:grid">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </span>
-              </div>
-
-              <div className="mt-3.5 border-t border-line pt-3">
-                <div className="flex items-center justify-between gap-2 font-mono text-[0.6rem] tracking-[0.18em] uppercase sm:text-[0.64rem]">
-                  <span className="text-brand-400">{categoryLabel(project)}</span>
-                  <span className="text-zinc-600 tabular-nums">{pad(index + 1)}</span>
-                </div>
-                <h3 className="mt-1 font-display text-lg leading-[1.02] font-bold text-white uppercase transition-colors group-hover:text-brand-400 sm:text-2xl">
-                  {project.title}
-                </h3>
-                <p className="mt-1.5 line-clamp-2 hidden text-sm leading-snug text-zinc-500 sm:block">{project.description}</p>
-              </div>
-            </button>
+      <div class="obras-mapa" aria-hidden="true">
+        <svg viewBox={caixa}>
+          <path class="pais" d={contorno} />
+          <path class="cano" d={linha} pathLength="1" />
+          <path class="miolo" d={linha} pathLength="1" />
+          <g ref={quente} class="vapor">
+            {[...Array(7)].map((_, i) => <path key={i} d={linha} pathLength="1" style={{ '--n': i }} />)}
+          </g>
+          {estados.map(({ uf }, i) => (
+            <g key={uf} class="flange" data-atual={i === atual} style={{ transform: `translate(${paradas[uf].x}px, ${paradas[uf].y}px)` }}>
+              <circle r="2" />
+            </g>
           ))}
-        </div>
+        </svg>
+        <p>{estados.map(({ uf }, i) => <b key={uf} data-atual={i === atual}>{uf}</b>)}</p>
       </div>
 
-      <Lightbox items={filtered} index={selected} onClose={() => setSelected(null)} onChange={setSelected} />
+      <ol ref={lista} id="destaques" class="obras-lista">
+        {estados.map(({ uf, nome, fotos }) => (
+          <li key={uf} data-fotos={fotos.length}>
+            <h3>{nome}</h3>
+            {fotos.map((f) => {
+              const obra = obras.findIndex((o) => o.id === f.id)
+              return (
+                <button key={f.id} type="button" class="obra" data-larga={f.w / f.h > 1.6}
+                  onClick={(e) => abrirFoto(e.currentTarget.querySelector('img'), f, () => setAberta(obra))}>
+                  <img src={`/images/campo/${f.id}.webp`} srcset={`/images/campo/${f.id}-sm.webp 420w, /images/campo/${f.id}.webp ${f.w}w`}
+                    sizes={fotos.length === 2 || (fotos.length === 3 && f.w / f.h < 1.6) ? '(min-width: 60rem) 29vw, 92vw' : '(min-width: 60rem) 58vw, 100vw'}
+                    width={f.w} height={f.h} alt="" loading="lazy" decoding="async" />
+                  <strong>{f.title}</strong>
+                  <span>{f.location}. {f.description}</span>
+                </button>
+              )
+            })}
+          </li>
+        ))}
+      </ol>
+      <Lightbox items={obras} index={aberta} onChange={setAberta} onClose={() => setAberta(null)} />
     </section>
   )
 }

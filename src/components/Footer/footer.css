@@ -1,0 +1,50 @@
+.rodape {
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  gap: clamp(3rem, 7vw, 7rem);
+  min-height: min(88svh, 60rem);
+  padding: clamp(3.5rem, 7vw, 7rem) var(--margem) 1.6rem;
+  background: #0f0631;
+  color: var(--creme);
+  > canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .6s; &[data-pronto] { opacity: 1; } }
+  > :not(canvas) { position: relative; }
+  /* o rastro de calor clareia o fundo: a sombra segura a leitura */
+  a, p { text-shadow: 0 0 .5em var(--noite), 0 0 .15em rgb(7 3 26 / .7); }
+  a { display: inline-flex; align-items: center; gap: .4em; padding-block: .25rem; transition: color 1.2s; &:hover { color: #ffd34a; transition-duration: .12s; } }
+}
+.rodape-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2rem 4rem;
+  font-size: clamp(1.7rem, 3.1vw, 3.4rem);
+  font-weight: 760;
+  font-stretch: 112%;
+  letter-spacing: -.03em;
+  line-height: 1.05;
+  svg { width: .62em; height: .62em; }
+  a { padding-block: .12em; }
+}
+.rodape-marca { display: block; width: 100%; height: auto; canvas[data-pronto] ~ & { visibility: hidden; } }
+@media (max-width: 44.99rem) {
+  /* no celular o nome fica em pé, de baixo para cima, na altura toda da parede */
+  .rodape {
+    --alto: 41rem;
+    --topo: 3.2rem;
+    min-height: calc(var(--alto) + var(--topo) * 2);
+    padding-block: var(--topo);
+    padding-right: calc(var(--margem) + var(--alto) * .2023 + 1rem);
+    @media (max-width: 22rem) { --alto: 36rem; }
+  }
+  .rodape-links { flex-direction: column; justify-content: start; @media (max-width: 22rem) { font-size: 1.45rem; } }
+  .rodape > .rodape-marca {
+    position: absolute;
+    left: calc(100% - var(--margem) - var(--alto) * .2023);
+    top: calc(100% - var(--topo));
+    width: var(--alto);
+    transform-origin: 0 0;
+    rotate: -90deg;
+  }
+}
+.rodape-fim { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; font-size: .98rem; font-weight: 560; }

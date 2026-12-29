@@ -1,63 +1,55 @@
 import { useEffect, useRef, useState } from 'react'
-import { onIntroDone, reducedMotion } from '../../lib/motion'
+import { MQ, onIntroDone, reducedMotion } from '../../lib/motion'
 
-// Loop 3D renderizado no Blender (ver blender/README.md)
 const BASE = '/video/hero'
-
-// Celular/tablet: 720p e pôster menor; notebook para cima: 1080p
 const isLarge = () => window.innerWidth >= 1024
-const pickSource = () => (isLarge() ? `${BASE}/hero-1080.mp4` : `${BASE}/hero-720.mp4`)
-export const heroPoster = () => (isLarge() ? `${BASE}/poster-1920.webp` : `${BASE}/poster-960.webp`)
-
+export const heroPoster = () => `${BASE}/poster-${isLarge() ? 1920 : 960}.webp`
 const saveData = () => navigator.connection?.saveData === true
 
-/**
- * Fundo do hero: um único <video> cujo pôster é o primeiro quadro do loop.
- * O pôster aparece na hora; o vídeo só é baixado depois da abertura e começa
- * exatamente na mesma imagem, sem transição visível. Com "reduzir movimento"
- * ou economia de dados, fica só o pôster.
- */
-const HeroVideo = () => {
+// O pôster coincide com o primeiro quadro. Só reproduz na área visível e na aba ativa.
+export const HeroVideo = ({ paused, onPlayingChange }) => {
   const videoRef = useRef(null)
   const [poster] = useState(heroPoster)
 
   useEffect(() => {
     const video = videoRef.current
-    if (!video || reducedMotion() || saveData()) return
-    let cancelled = false
-
-    // Só baixa o vídeo depois da abertura: não disputa banda com o pôster e as fontes
+    if (!video || paused) return
+    const motion = window.matchMedia(MQ.motion)
+    let inView = false
+    let ready = false
+    let disposed = false
+    const sync = () => {
+      if (disposed) return
+      if (!ready || !inView || document.hidden || saveData() || reducedMotion()) {
+        video.pause()
+        return
+      }
+      if (!video.src) video.src = `${BASE}/hero-${isLarge() ? 1080 : 720}.mp4`
+      video.play().catch(() => onPlayingChange(false))
+    }
     onIntroDone(() => {
-      if (cancelled) return
-      video.src = pickSource()
-      video.play().catch(() => {}) // autoplay bloqueado: segue o pôster
+      ready = true
+      sync()
     })
-
-    // pausa quando o hero sai da tela (economiza bateria)
-    const io = new IntersectionObserver(([e]) => {
-      if (!video.currentSrc) return
-      if (e.isIntersecting) video.play().catch(() => {})
-      else video.pause()
+    const io = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting
+      sync()
     })
     io.observe(video)
+    document.addEventListener('visibilitychange', sync)
+    motion.addEventListener('change', sync)
     return () => {
-      cancelled = true
+      disposed = true
+      video.pause()
       io.disconnect()
+      motion.removeEventListener('change', sync)
+      document.removeEventListener('visibilitychange', sync)
     }
-  }, [])
+  }, [paused, onPlayingChange])
 
   return (
-    <video
-      ref={videoRef}
-      data-hero-poster
-      poster={poster}
-      muted
-      loop
-      playsInline
-      preload="none"
-      aria-hidden="true"
-      className="absolute inset-0 h-full w-full object-cover"
-    />
+    <video ref={videoRef} data-hero-poster poster={poster} muted loop playsInline preload="none"
+      onPlaying={() => onPlayingChange(true)} aria-hidden="true" className="hero-video" />
   )
 }
 

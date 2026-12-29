@@ -1,75 +1,64 @@
 import { useEffect } from 'react'
 import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
-import { gsap, ScrollTrigger, reducedMotion, scrollToTarget, setLenis } from '../../lib/motion'
+import { gsap, MQ, ScrollTrigger, scrollToTarget, setLenis } from '../../lib/motion'
 
-/**
- * Scroll suave com Lenis apenas em dispositivos com ponteiro fino (mouse/trackpad).
- * Em mobile/touch, mantemos a rolagem nativa acelerada por hardware (120Hz) sem
- * disputar gestos ou travar a thread principal.
- * Recalcula ScrollTriggers apenas quando a LARGURA muda (ignora barra de URL mobile).
- */
+const visit = (hash, immediate = false) => {
+  const section = document.getElementById(hash.slice(1) || 'home')
+  if (!section) return false
+  // Com o pin ativo, o espaçador ocupa a posição original da seção no documento.
+  const target = section.parentElement.classList.contains('pin-spacer') ? section.parentElement : section
+  const focus = () => {
+    if (!section.hasAttribute('tabindex')) section.tabIndex = -1
+    section.focus({ preventScroll: true })
+  }
+  scrollToTarget(section.id === 'home' ? 0 : target, { immediate, onComplete: focus })
+  return true
+}
+
 const SmoothScroll = () => {
   useEffect(() => {
-    let lenis = null
-    const isFinePointer = window.matchMedia('(pointer: fine)').matches
-
-    if (!reducedMotion() && isFinePointer) {
-      lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 1, anchors: false })
+    const mm = gsap.matchMedia()
+    mm.add(MQ.motion, () => {
+      const lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 1, anchors: false })
       setLenis(lenis)
       lenis.on('scroll', ScrollTrigger.update)
       const raf = (time) => lenis.raf(time * 1000)
       gsap.ticker.add(raf)
       gsap.ticker.lagSmoothing(0)
-      lenis.__raf = raf
-    }
-
-    const onClick = (e) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey) return
-      const link = e.target.closest('a[href^="#"]')
-      if (!link) return
-      const hash = link.getAttribute('href')
-      const target = hash === '#' || hash === '#home' ? 0 : document.querySelector(hash)
-      if (target === null) return
-      e.preventDefault()
-      scrollToTarget(target)
-      history.replaceState(null, '', hash)
-    }
-    document.addEventListener('click', onClick)
-
-    document.fonts?.ready.then(() => ScrollTrigger.refresh())
-    const onLoad = () => ScrollTrigger.refresh()
-
-    // Só refaz cálculos de pin quando a largura realmente muda (rotação/resize desktop).
-    // Mudanças apenas de altura no celular vêm da barra de endereço e causavam flicks.
-    let lastWidth = window.innerWidth
-    let resizeTimer = null
-    const onResize = () => {
-      const nextWidth = window.innerWidth
-      if (nextWidth === lastWidth) return
-      lastWidth = nextWidth
-      clearTimeout(resizeTimer)
-      resizeTimer = setTimeout(() => {
-        lenis?.resize()
-        ScrollTrigger.refresh()
-      }, 220)
-    }
-    window.addEventListener('load', onLoad)
-    window.addEventListener('resize', onResize, { passive: true })
-
-    return () => {
-      clearTimeout(resizeTimer)
-      document.removeEventListener('click', onClick)
-      window.removeEventListener('load', onLoad)
-      window.removeEventListener('resize', onResize)
-      if (lenis) {
-        gsap.ticker.remove(lenis.__raf)
+      return () => {
+        gsap.ticker.remove(raf)
         lenis.destroy()
         setLenis(null)
       }
+    })
+
+    const onClick = (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const hash = event.target.closest('a[href^="#"]')?.hash
+      if (!hash || !visit(hash)) return
+      event.preventDefault()
+      if (location.hash !== hash) history.pushState(null, '', hash)
+    }
+
+    const onHistory = () => visit(location.hash, true)
+    const onLoad = () => ScrollTrigger.refresh()
+    const initial = requestAnimationFrame(() => {
+      onLoad()
+      if (location.hash) onHistory()
+    })
+    document.addEventListener('click', onClick)
+    window.addEventListener('popstate', onHistory)
+    window.addEventListener('load', onLoad)
+    document.fonts?.ready.then(onLoad)
+    return () => {
+      cancelAnimationFrame(initial)
+      document.removeEventListener('click', onClick)
+      window.removeEventListener('popstate', onHistory)
+      window.removeEventListener('load', onLoad)
+      mm.revert()
     }
   }, [])
-
   return null
 }
 

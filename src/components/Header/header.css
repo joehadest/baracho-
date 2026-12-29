@@ -1,0 +1,111 @@
+.pular {
+  position: fixed;
+  left: 1rem;
+  top: -6rem;
+  z-index: 60;
+  padding: .8rem 1.1rem;
+  background: var(--tinta);
+  color: #fff;
+  font-weight: 650;
+  &:focus { top: 1rem; }
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: .7rem;
+  svg { width: 1.95rem; height: 2.4rem; flex: none; }
+  span { font-size: 1.32rem; font-weight: 800; font-stretch: 116%; letter-spacing: -.03em; line-height: 1; }
+}
+
+.cabecalho {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 2.2rem;
+  height: 4.75rem;
+  padding-inline: var(--margem);
+  color: var(--texto);
+  transition: translate .6s var(--sai), color .35s;
+  pointer-events: none;
+  > * { pointer-events: auto; }
+  &[data-recolhido='true'] { translate: 0 -100%; }
+  &[data-mundo='termico'] { transition-duration: .6s, .12s; &::before { transition-duration: .08s; } } /* a câmera desce rápido: a cor vira com ela */
+
+  /* no claro, uma névoa da própria página que se desfaz embaixo; na câmera térmica, nada */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 -1.6rem;
+    z-index: -1;
+    background: linear-gradient(color-mix(in srgb, var(--alu) 90%, transparent) 58%, transparent);
+    opacity: 0;
+    transition: opacity .35s;
+    @media (max-height: 34rem) { inset-block-end: -.2rem; } /* celular deitado: o botão "Ver o calor" fica logo abaixo */
+  }
+  &[data-mundo='visivel']::before { opacity: 1; }
+
+  .logo span { transition: opacity .3s, translate .6s var(--sai); }
+  &[data-assina='false'] .logo span { opacity: 0; translate: -.6rem 0; }
+
+  nav { display: none; gap: 2rem; margin-left: auto; }
+  nav a, .cabecalho-pedir {
+    padding-block: .7rem;
+    font-weight: 620;
+    background: linear-gradient(#f4600f, #f4600f) 0 calc(100% - .5rem) / 0 2px no-repeat;
+    transition: background-size .5s var(--sai);
+    &:hover { background-size: 100% 2px; }
+  }
+  .cabecalho-pedir { margin-left: auto; white-space: nowrap; }
+  @media (max-width: 30rem) {
+    gap: 1.3rem;
+    .cabecalho-pedir { text-transform: capitalize; span { display: none; } }
+  }
+  @media (max-width: 22rem) {
+    gap: 1rem;
+    .logo { gap: .5rem; span { font-size: 1.12rem; } }
+  }
+}
+.cabecalho-menu { min-height: 2.75rem; font-weight: 700; text-decoration: underline 2px; text-underline-offset: .3em; cursor: pointer; }
+
+@media (min-width: 60rem) {
+  .cabecalho {
+    nav { display: flex; }
+    .cabecalho-pedir { margin-left: 0; }
+    .cabecalho-menu { display: none; }
+  }
+}
+
+.menu {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0 var(--margem) 2rem;
+  background: linear-gradient(200deg, #07031a 20%, #2a0c6b 62%, #96168f 104%);
+  color: var(--creme);
+  opacity: 0;
+  transition: opacity .3s, overlay .3s allow-discrete, display .3s allow-discrete;
+  &[open] {
+    display: flex;
+    flex-direction: column;
+    opacity: 1;
+    @starting-style { opacity: 0; }
+  }
+  > div { display: flex; align-items: center; justify-content: space-between; height: 4.75rem; }
+  nav { margin-block: auto; }
+  nav a {
+    display: block;
+    padding-block: .12em;
+    font-size: clamp(3rem, 15.5vw, 6rem);
+    font-weight: 800;
+    font-stretch: 116%;
+    letter-spacing: -.04em;
+    line-height: 1.02;
+  }
+}
+:root:has(.menu[open]) { overflow: hidden; }

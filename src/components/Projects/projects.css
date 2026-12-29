@@ -1,0 +1,83 @@
+.obras {
+  display: grid;
+  gap: clamp(2rem, 5vw, 5rem);
+  padding: var(--secao) var(--margem);
+  background: var(--alu);
+  > h2 { font-size: clamp(2.7rem, 8.1vw, 10rem); max-width: 9em; }
+}
+
+.obras-mapa {
+  position: relative;
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+  /* o país é uma chapa recortada, pousada na página */
+  .pais { fill: var(--alu-claro); filter: drop-shadow(.4px 1px .8px rgb(21 11 46 / .3)); }
+  .cano { stroke: #7f8a92; stroke-width: 2.3; }
+  .miolo { stroke: #eef2f3; stroke-width: .8; }
+
+  /* ponta quente: camadas cada vez mais curtas e mais claras, da cor fria à branca */
+  .vapor path {
+    --cor: color-mix(in oklab, #5a1190, #fff8e1 calc(var(--n) * 16%));
+    --cauda: calc(.30 - var(--n) * .043);
+    stroke: var(--cor);
+    stroke-width: 2.3;
+    stroke-dasharray: min(var(--cauda), var(--ponta, .012)) 2;
+    stroke-dashoffset: calc(-1 * max(0, var(--ponta, .012) - var(--cauda)));
+    &:nth-child(1) { --cor: #5a1190; }
+    &:nth-child(2) { --cor: #96168f; }
+    &:nth-child(3) { --cor: #c91e63; }
+    &:nth-child(4) { --cor: #e02a2b; }
+    &:nth-child(5) { --cor: #f4600f; }
+    &:nth-child(6) { --cor: #fc9a12; }
+    &:nth-child(7) { --cor: #ffd34a; }
+  }
+  .flange circle { fill: var(--alu-claro); stroke: var(--tinta); stroke-width: 1; transition: fill 1.2s, r .5s var(--sai); }
+  .flange[data-atual='true'] circle { fill: #f4600f; r: 3.1; transition-duration: .2s, .5s; }
+
+  p {
+    position: absolute;
+    left: 30%;
+    top: 34%;
+    display: grid;
+    font-size: clamp(4.6rem, 10vw, 12rem);
+    font-weight: 850;
+    letter-spacing: -.05em;
+    line-height: .8;
+    b { grid-area: 1 / 1; font-weight: inherit; font-stretch: 62%; opacity: 0; transition: font-stretch .55s var(--sai), opacity .18s; }
+    b[data-atual='true'] { font-stretch: 122%; opacity: 1; }
+  }
+}
+
+.obras-lista {
+  display: grid;
+  gap: clamp(3.5rem, 8vw, 8rem);
+  > li { display: grid; gap: 2.2rem clamp(1rem, 1.6vw, 2rem); align-items: start; }
+  h3 { font-size: clamp(1.7rem, 2.6vw, 3rem); font-stretch: 108%; line-height: 1; }
+}
+.obra {
+  display: grid;
+  gap: .3rem;
+  text-align: left;
+  cursor: zoom-in;
+  img { width: 100%; height: auto; margin-bottom: .75rem; }
+  strong { font-size: 1.22rem; font-weight: 740; font-stretch: 106%; letter-spacing: -.015em; line-height: 1.15; }
+  span { max-width: 28rem; color: var(--tinta-2); line-height: 1.4; }
+}
+
+@media (max-width: 59.99rem) {
+  .obras-mapa { max-width: 26rem; margin-inline: auto; width: 100%; }
+}
+@media (min-width: 60rem) {
+  .obras {
+    grid-template-columns: 30vw minmax(0, 1fr);
+    column-gap: 6vw;
+    > h2 { grid-column: 1 / -1; }
+  }
+  .obras-mapa { position: sticky; top: max(5rem, 50vh - 16vw); align-self: start; }
+  .obras-lista > li {
+    grid-template-columns: 1fr 1fr;
+    h3, [data-larga='true'], &[data-fotos='1'] .obra { grid-column: 1 / -1; }
+    /* o par fica em degraus */
+    &[data-fotos='2'] .obra:last-child { margin-top: 9vw; }
+  }
+}
