@@ -38,8 +38,10 @@ const Cursor = () => {
         magnet = null
       }
 
-      // Estado do anel conforme o elemento sob o ponteiro
+      // Estado do anel e contraste (escuro / concreto claro) conforme o elemento sob o ponteiro
       const evaluate = (t) => {
+        const paper = Boolean(t?.closest('[data-surface="paper"]'))
+        ring.dataset.theme = paper ? 'paper' : 'dark'
         const labeled = t?.closest('[data-cursor]')
         if (labeled) setState('label', labeled.dataset.cursor)
         else if (t?.closest('a, button, select, [role="button"]')) setState('hover')
