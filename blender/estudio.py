@@ -335,7 +335,8 @@ def mosquetao():
         curve('Trança',pts,rope_white if k%16==0 else rope_red,.016,False)
     return scene
 
-for name in models or ['tubo','perfil','mosquetao']:
-    scene = globals()[name]()
-    scene.render.filepath = str(dest / f'{name}.png')
-    bpy.ops.render.render(write_still=True)
+if __name__ == '__main__':  # amostras.py importa os modelos daqui
+    for name in models or ['tubo','perfil','mosquetao']:
+        scene = globals()[name]()
+        scene.render.filepath = str(dest / f'{name}.png')
+        bpy.ops.render.render(write_still=True)

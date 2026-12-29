@@ -1,137 +1,102 @@
-import { useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
-import { gsap, MQ, ScrollTrigger, primeTransforms, useGSAP, viewTransition } from '../../lib/motion'
-import { allProjects, categoryLabel, projectFilters } from '../../data/projects'
-import SectionHeading from '../ui/SectionHeading'
-import { Arrow } from '../ui/Identity'
-import { responsive, SIZES } from '../../lib/images'
-import Lightbox, { openLightbox } from '../ui/Lightbox'
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { estados, obras } from '../../data/fieldwork'
+import { caixa, contorno, linha, paradas } from '../../data/mapa'
+import Lightbox, { abrirFoto } from '../ui/Lightbox'
 import './projects.css'
 
-const filters = projectFilters.map((f) => ({
-  ...f, count: f.id === 'all' ? allProjects.length : allProjects.filter((item) => item.category === f.id).length,
-})).filter((f) => f.count)
-const quick = ['all', 'isolamento-termico', 'alpinismo', 'pintura-industrial']
-const firstPage = 6
+const fim = estados.length - 1
+const limitar = (v) => Math.min(1, Math.max(0, v))
 
 const Projects = () => {
-  const [active, setActive] = useState('all')
-  const [selected, setSelected] = useState(null)
-  const [expanded, setExpanded] = useState(false)
-  const root = useRef(null)
-  const transition = useRef(null)
-  const filtered = active === 'all' ? allProjects : allProjects.filter((p) => p.category === active)
-  const items = expanded || active !== 'all' ? filtered : filtered.slice(0, firstPage)
-  const photos = items.filter((item) => !item.sheet)
-  const sheets = items.filter((item) => item.sheet)
+  const lista = useRef(null)
+  const quente = useRef(null)
+  const [atual, setAtual] = useState(0)
+  const [aberta, setAberta] = useState(null)
 
-  useGSAP(() => {
-    const mm = gsap.matchMedia()
-    mm.add(MQ.motion, () => {
-      primeTransforms(root.current, '[data-project]')
-      gsap.set('[data-project]', { autoAlpha: 0, y: 54 })
-      const triggers = ScrollTrigger.batch(root.current.querySelectorAll('[data-project]'), {
-        start: 'top 94%',
-        once: true,
-        onEnter: (batch) => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 1, stagger: .075, overwrite: true }),
-      })
-      return () => triggers.forEach((t) => t.kill())
-    })
-  }, { scope: root })
-
-  const change = (id, showAll = false) => {
-    if (id === active && showAll === expanded) return
-    const html = document.documentElement
-    const update = () => {
-      flushSync(() => {
-        setActive(id)
-        setExpanded(showAll)
-      })
-      gsap.set(root.current.querySelectorAll('[data-project]'), { autoAlpha: 1, y: 0, overwrite: true })
+  // O vapor desce a costa junto com a rolagem. Em tela larga o mapa acompanha a lista, e a ponta
+  // fica no estado que está na tela; no celular ele percorre a linha toda enquanto o mapa passa.
+  useEffect(() => {
+    const itens = [...lista.current.children]
+    const largo = matchMedia('(min-width: 60rem)')
+    const paradasEm = estados.map(({ uf }) => paradas[uf].em)
+    let quadro = 0
+    const medir = () => {
+      quadro = 0
+      const alto = innerHeight
+      const secao = lista.current.parentElement.getBoundingClientRect()
+      if (secao.top > alto || secao.bottom < 0) return
+      let ponta
+      if (largo.matches) {
+        const meio = alto * 0.55
+        const centros = itens.map((el) => {
+          const r = el.getBoundingClientRect()
+          return r.top + Math.min(r.height / 2, alto * 0.4)
+        })
+        const i = Math.max(0, centros.findLastIndex((c) => c <= meio))
+        const k = i < fim ? limitar((meio - centros[i]) / (centros[i + 1] - centros[i])) : 0
+        ponta = paradasEm[i] + (paradasEm[Math.min(i + 1, fim)] - paradasEm[i]) * k
+      } else {
+        const r = quente.current.ownerSVGElement.getBoundingClientRect()
+        ponta = limitar((alto * 0.62 - (r.top + r.height / 2)) / (alto * 0.44))
+      }
+      quente.current.style.setProperty('--ponta', Math.max(0.012, ponta).toFixed(4))
+      let perto = 0
+      paradasEm.forEach((em, i) => { if (Math.abs(em - ponta) < Math.abs(paradasEm[perto] - ponta)) perto = i })
+      setAtual(perto)
     }
-    html.classList.add('vt-filter')
-    const vt = viewTransition(update)
-    transition.current = vt
-    const done = () => {
-      if (transition.current !== vt) return
-      html.classList.remove('vt-filter')
-      ScrollTrigger.refresh()
-      if (showAll) root.current.querySelectorAll('[data-project]')[firstPage]?.focus({ preventScroll: true })
+    const rolar = () => { quadro ||= requestAnimationFrame(medir) }
+    medir()
+    addEventListener('scroll', rolar, { passive: true })
+    addEventListener('resize', rolar)
+    return () => {
+      removeEventListener('scroll', rolar)
+      removeEventListener('resize', rolar)
+      cancelAnimationFrame(quadro)
     }
-    if (vt) vt.finished.then(done, done)
-    else done()
-  }
-
-  const project = (item) => {
-    const index = filtered.indexOf(item)
-    return (
-      <button key={item.image} data-project data-cursor="Ampliar" className={item.sheet ? 'sheet' : 'photo'}
-        onClick={(e) => openLightbox(e.currentTarget.querySelector('img'), item.image, () => setSelected(index))}
-        style={{ '--vt-name': `project-${allProjects.indexOf(item)}` }}>
-        <span className="project-thumb">
-          <img {...responsive(item.image, item.sheet ? '72px' : SIZES.grid)} alt="" loading="lazy" decoding="async" />
-        </span>
-        <span className="project-meta">
-          <span className="technical">{item.location || categoryLabel(item)}</span>
-          <strong>{item.title}</strong>
-        </span>
-        <Arrow direction="ne" size={22} />
-      </button>
-    )
-  }
+  }, [])
 
   return (
-    <section ref={root} id="projects" className="projects py-(--section)">
-      <div className="container-x">
-        <div className="flex flex-wrap items-end justify-between gap-5">
-          <SectionHeading eyebrow="Portfólio" title="Projetos" />
-          <p className="technical text-muted" aria-live="polite">
-            {filtered.length === 1 ? '1 registro' : `${filtered.length} registros`}
-          </p>
-        </div>
+    <section id="projects" class="obras" data-mundo="visivel">
+      <h2>Do Ceará ao Rio Grande do Sul</h2>
 
-        <div className="project-filters" role="group" aria-label="Filtrar projetos">
-          {quick.map((id) => {
-            const filter = filters.find((f) => f.id === id)
-            return filter && (
-              <button key={id} onClick={() => change(id)} aria-pressed={id === active}>
-                {filter.label}<sup>{filter.count}</sup>
-              </button>
-            )
-          })}
-          <label>
-            <span className="sr-only">Filtrar por área</span>
-            <select id="project-filter" value={active} onChange={(e) => change(e.target.value)}>
-              {filters.map((f) => (
-                <option key={f.id} value={f.id}>{f.id === 'all' ? 'Todas as áreas' : f.label} ({f.count})</option>
-              ))}
-            </select>
-            <Arrow direction="down" size={16} />
-          </label>
-        </div>
-
-        {photos.length > 0 && <div className="photo-grid">{photos.map(project)}</div>}
-        {sheets.length > 0 && (
-          <div className="sheets">
-            <h3 className="technical">Arquivo de projetos</h3>
-            {sheets.map(project)}
-          </div>
-        )}
-        {!items.length && (
-          <div className="py-10">
-            <p>Nenhum registro nesta área.</p>
-            <button onClick={() => change('all')} className="text-link">Ver todos os projetos <Arrow /></button>
-          </div>
-        )}
-        {filtered.length > items.length && (
-          <div className="mt-14 flex justify-center sm:mt-20">
-            <button type="button" className="btn more-projects" onClick={() => change('all', true)}>
-              Ver todos os projetos <span aria-hidden="true">+</span>
-            </button>
-          </div>
-        )}
+      <div class="obras-mapa" aria-hidden="true">
+        <svg viewBox={caixa}>
+          <path class="pais" d={contorno} />
+          <path class="cano" d={linha} pathLength="1" />
+          <path class="miolo" d={linha} pathLength="1" />
+          <g ref={quente} class="vapor">
+            {[...Array(7)].map((_, i) => <path key={i} d={linha} pathLength="1" style={{ '--n': i }} />)}
+          </g>
+          {estados.map(({ uf }, i) => (
+            <g key={uf} class="flange" data-atual={i === atual} style={{ transform: `translate(${paradas[uf].x}px, ${paradas[uf].y}px)` }}>
+              <circle r="2" />
+            </g>
+          ))}
+        </svg>
+        <p>{estados.map(({ uf }, i) => <b key={uf} data-atual={i === atual}>{uf}</b>)}</p>
       </div>
-      <Lightbox items={filtered} index={selected} onClose={() => setSelected(null)} onChange={setSelected} />
+
+      <ol ref={lista} id="destaques" class="obras-lista">
+        {estados.map(({ uf, nome, fotos }) => (
+          <li key={uf} data-fotos={fotos.length}>
+            <h3>{nome}</h3>
+            {fotos.map((f) => {
+              const obra = obras.findIndex((o) => o.id === f.id)
+              return (
+                <button key={f.id} type="button" class="obra" data-larga={f.w / f.h > 1.6}
+                  onClick={(e) => abrirFoto(e.currentTarget.querySelector('img'), f, () => setAberta(obra))}>
+                  <img src={`/images/campo/${f.id}.webp`} srcset={`/images/campo/${f.id}-sm.webp 420w, /images/campo/${f.id}.webp ${f.w}w`}
+                    sizes={fotos.length === 2 || (fotos.length === 3 && f.w / f.h < 1.6) ? '(min-width: 60rem) 29vw, 92vw' : '(min-width: 60rem) 58vw, 100vw'}
+                    width={f.w} height={f.h} alt="" loading="lazy" decoding="async" />
+                  <strong>{f.title}</strong>
+                  <span>{f.location}. {f.description}</span>
+                </button>
+              )
+            })}
+          </li>
+        ))}
+      </ol>
+      <Lightbox items={obras} index={aberta} onChange={setAberta} onClose={() => setAberta(null)} />
     </section>
   )
 }

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>vídeo de divulgação</title>
+<link rel="icon" href="data:," />
+<style>
+  @font-face { font-family: Archivo; src: url(/fonts/archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+  :root {
+    --noite: #07031a; --creme: #fff6df; --alu: #d6dbdd; --tinta: #150b2e;
+    --escala-cores: #07031a, #120839 10%, #2a0c6b 22%, #5a1190 34%, #96168f 46%, #c91e63 56%, #e02a2b 64%, #f4600f 74%, #fc9a12 84%, #ffd34a 93%, #fff8e1;
+    --corte: 0px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--noite); }
+  body { position: relative; color: var(--creme); font: 800 84px/1 Archivo; font-stretch: 112%; letter-spacing: -.035em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  canvas, .camada { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+  #cena { left: -9000px; width: 540px; height: 960px; }
+  [hidden] { display: none !important; }
+
+  /* o filme: duas camadas com o mesmo lugar. A linha da câmera térmica corta as duas e troca uma pela outra */
+  .camada > * { position: absolute; left: 72px; transform-origin: 0 0; }
+  .fria { color: var(--tinta); clip-path: inset(var(--corte) 0 0 0); }
+  .quente { color: var(--creme); clip-path: inset(0 0 calc(100% - var(--corte)) 0); }
+  .fria .nevoa { inset: 0; background: linear-gradient(0deg, var(--alu) 420px, color-mix(in srgb, var(--alu) 94%, transparent) 640px, color-mix(in srgb, var(--alu) 74%, transparent) 800px, transparent 970px); }
+  .quente .nevoa { inset: 0; background: linear-gradient(0deg, rgb(7 3 26 / .55) 300px, transparent 900px); }
+  .rotulo { top: 1080px; font-size: 76px; }
+  .numero { top: 1176px; font-size: 232px; line-height: .86; letter-spacing: -.04em; margin-left: -.03em; }
+  .frase { top: 1096px; font-size: 114px; line-height: .94; font-stretch: 125%; margin-left: -.03em; span { display: block; } }
+  .nota { top: 1408px; font-size: 29px; font-weight: 520; font-stretch: 100%; letter-spacing: 0; opacity: .86; }
+
+  /* a capa */
+  .titulo { top: 1040px; font-size: 150px; line-height: .93; font-stretch: 125%; margin-left: -.03em; span { display: block; } }
+  .assina { top: 1536px; font-size: 46px; font-weight: 640; font-stretch: 112%; letter-spacing: -.015em; }
+
+  #mira { position: absolute; left: 0; top: 0; }
+  #mira i { position: absolute; width: 104px; height: 104px; translate: -50% -50%; filter: drop-shadow(0 0 3px var(--noite)) drop-shadow(0 0 2px var(--noite));
+    background: linear-gradient(#fff, #fff) 50% 0 / 5px 35% no-repeat, linear-gradient(#fff, #fff) 50% 100% / 5px 35% no-repeat, linear-gradient(#fff, #fff) 0 50% / 35% 5px no-repeat, linear-gradient(#fff, #fff) 100% 50% / 35% 5px no-repeat; }
+  #mira span { position: absolute; left: 66px; bottom: 44px; padding: .28em .5em .24em; background: var(--noite); font-size: 58px; font-weight: 680; font-stretch: 104%; letter-spacing: -.02em; line-height: 1; }
+
+  /* o site */
+  #moldura { position: absolute; background: #07031a; box-shadow: 0 0 0 2px rgb(255 246 223 / .3); }
+  #aparelho { position: absolute; left: 0; top: 0; width: 360px; height: 640px; overflow: hidden; transform-origin: 0 0; }
+  iframe { display: block; width: 360px; height: 640px; border: 0; }
+  #dedo { position: absolute; left: 0; top: 0; }
+  #dedo i { position: absolute; width: 92px; height: 92px; translate: -50% -50%; border-radius: 50%; background: rgb(255 246 223 / .55); border: 5px solid #fff; box-shadow: 0 0 0 3px rgb(7 3 26 / .55), 0 8px 30px rgb(7 3 26 / .45); }
+
+  .legenda { position: absolute; left: 72px; top: 292px; font-size: 90px; line-height: .98; transform-origin: 0 50%; span { display: block; } }
+
+  #fim > * { position: absolute; left: 60px; }
+  #credito { top: 1424px; font-size: 44px; font-weight: 600; letter-spacing: -.01em; }
+</style>
+</head>
+<body>
+  <canvas id="parede"></canvas>
+  <canvas id="cena"></canvas>
+  <canvas id="filme"></canvas>
+  <div class="camada fria" id="fria"></div>
+  <div class="camada quente" id="quente"></div>
+  <p id="mira" hidden><i></i><span></span></p>
+  <div id="legendas"></div>
+  <div id="moldura" hidden></div>
+  <div id="aparelho" style="opacity: 0"><iframe id="site" title="o site"></iframe></div>
+  <p id="dedo" hidden><i></i></p>
+  <div id="fim" class="camada" hidden>
+    <p style="top: 812px; font-size: 56px; font-weight: 640; font-stretch: 116%; letter-spacing: -.01em">Soluções e Serviços</p>
+    <p style="top: 1000px; font-size: 92px; line-height: .98; font-stretch: 122%"><span style="display:block">Nosso novo site</span><span style="display:block">está no ar.</span></p>
+    <p style="top: 1264px; font-size: 92px; color: #fc9a12">Link na bio</p>
+  </div>
+  <script type="module" src="/scripts/video/composicao.js"></script>
+</body>
+</html>

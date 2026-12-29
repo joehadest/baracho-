@@ -1,170 +1,148 @@
-import { useRef, useState } from 'react'
-import { gsap, MQ, onIntroDone, SplitText, primeTransforms, useGSAP } from '../../lib/motion'
-import { Arrow, Slashes } from '../ui/Identity'
-import Roll from '../ui/Roll'
-import HeroVideo from './HeroVideo'
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { LINHA, linhaComLa, linhaIsolada, linhaNua, PREMISSAS } from '../../lib/calor'
+import { FAIXA, naEscala } from '../../lib/termico'
+import { grau, numero, watt } from '../../lib/formato'
+import Arrow from '../ui/Arrow'
 import './hero.css'
 
-const slides = [
-  {
-    title: ['Isolamento', 'industrial'],
-    copy: 'Isolamento térmico e acústico para tubulações, tanques e equipamentos em todo o Brasil.',
-    model: 'tubo',
-    caption: 'Isolamento térmico',
-    alt: 'Corte de uma tubulação com lã mineral, revestimento de alumínio e flange de aço.',
-  },
-  {
-    title: ['Proteção', 'passiva'],
-    copy: 'Revestimentos de proteção contra incêndio para vigas, pilares e estruturas metálicas.',
-    model: 'perfil',
-    caption: 'Aço revestido',
-    alt: 'Perfil de aço em corte com as camadas de proteção da estrutura.',
-  },
-  {
-    title: ['Alpinismo', 'industrial'],
-    copy: 'Usamos o acesso por cordas para inspecionar, limpar, pintar e isolar estruturas em altura.',
-    model: 'mosquetao',
-    caption: 'Acesso por cordas',
-    alt: 'Mosquetão com trava de rosca e corda de acesso industrial.',
-  },
-]
+const reducao = Math.round((1 - linhaIsolada.watts / linhaNua.watts) * 100)
+const marcas = [180, 150, 120, 90, 60, 30]
 
 const Hero = () => {
-  const root = useRef(null)
-  const [current, setCurrent] = useState(0)
-  const [paused, setPaused] = useState(false)
-  const [playing, setPlaying] = useState(false)
-  const entered = useRef(false)
-  const start = useRef(null)
-  const slide = slides[current]
-  const advance = (step) => setCurrent((i) => (i + step + slides.length) % slides.length)
+  const secao = useRef(null)
+  const canvas = useRef(null)
+  const mira = useRef(null)
+  const cursor = useRef(null)
+  const palco = useRef(null)
+  const escolha = useRef(false) // vale mesmo se o clique vier antes de a cena ficar pronta
+  const [termica, setTermica] = useState(false)
+  const [mundo, setMundo] = useState(['visivel', 'visivel']) // do texto e do cabeçalho
 
-  // A abertura do vídeo e a saída em parallax são independentes da troca de especialidade.
-  useGSAP(() => {
-    const mm = gsap.matchMedia()
-    const build = (fine) => {
-      primeTransforms(root.current, '[data-hero-fade], [data-hero-media], [data-hero-img], [data-hero-feature], [data-hero-parallax], [data-hero-content], [data-hero-strip]')
-      gsap.set('[data-hero-fade]', { autoAlpha: 0, y: fine ? 28 : 16 })
-      gsap.set('[data-hero-img]', { scale: fine ? 1.28 : 1.08 })
-      gsap.set('[data-hero-feature]', { autoAlpha: 0, y: fine ? 28 : 12 })
-      if (fine) gsap.set('[data-hero-media]', { clipPath: 'inset(14% 14% 14% 14%)' })
-
-      const intro = gsap.timeline({ paused: true })
-      if (fine) intro.to('[data-hero-media]', { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.42, ease: 'expo.inOut' })
-      intro
-        .to('[data-hero-img]', { scale: 1.05, duration: fine ? 2.2 : 1.4, ease: 'expo.out' }, fine ? 0.15 : 0)
-        .to('[data-hero-fade]', { autoAlpha: 1, y: 0, duration: 0.8, stagger: 0.08 }, fine ? 0.7 : 0.2)
-        .to('[data-hero-feature]', { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.06 }, '<0.1')
-      let alive = true
-      onIntroDone(() => { if (alive) entered.current ? intro.progress(1) : intro.play() })
-
-      gsap.timeline({
-        scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom top', scrub: true },
-      })
-        .to('[data-hero-parallax]', { yPercent: fine ? 12 : 6, ease: 'none' }, 0)
-        .to('[data-hero-content]', { yPercent: fine ? -16 : -8, autoAlpha: 0, ease: 'none' }, 0)
-        .to('[data-hero-strip]', { autoAlpha: 0, ease: 'none' }, 0)
-      return () => { alive = false }
+  useEffect(() => {
+    const el = secao.current
+    const fim = new AbortController()
+    // sem WebGL2, ou se a placa de vídeo cair no meio do caminho: ficam as imagens prontas
+    const cair = () => {
+      fim.abort()
+      setMundo(['visivel', 'visivel'])
+      el.dataset.cena = 'fixa'
     }
-    mm.add(`${MQ.motion} and (min-width: 1024px)`, () => build(true))
-    mm.add(`${MQ.motion} and (max-width: 1023px)`, () => build(false))
-  }, { scope: root })
+    let exibido = [] // x, y, modo e texto que já estão na tela
 
-  // SplitText só divide o título visível. A mídia continua em loop durante a navegação.
-  useGSAP(() => {
-    const mm = gsap.matchMedia()
-    mm.add(MQ.motion, () => {
-      const fine = window.innerWidth >= 1024
-      const first = !entered.current
-      const split = SplitText.create('[data-hero-line]', {
-        type: fine ? 'chars' : 'words', charsClass: 'hero-char', wordsClass: 'hero-char',
-      })
-      const pieces = fine ? split.chars : split.words
-      primeTransforms(root.current, '.hero-char, [data-hero-object], [data-copy]')
-      const title = gsap.timeline({ paused: true })
-        .from(pieces, {
-          yPercent: 115, rotate: fine ? 5 : 0, duration: first ? 1.05 : 0.72, stagger: fine ? 0.018 : 0.05,
-        }, first && fine ? 0.45 : 0.04)
-        .from('[data-hero-object]', {
-          xPercent: fine ? 13 : 5, yPercent: -5, rotate: 3, scale: 1.04, opacity: 0, duration: first ? 1.5 : 0.95,
-        }, first && fine ? 0.5 : 0)
-        .from('[data-copy]', { autoAlpha: 0, y: 18, duration: 0.76 }, first && fine ? 0.87 : 0.18)
-      let alive = true
-      onIntroDone(() => {
-        if (!alive) return
-        entered.current = true
-        title.play()
-      })
-      return () => { alive = false; split.revert() }
+    // a geometria desce junto com o código, não depois dele
+    const dados = fetch('/cena/linha.bin', { signal: fim.signal })
+    dados.catch(() => {}) // a falha é tratada por quem lê
+    // Abrir o WebGL ocupa a GPU por um instante, e seguraria até o primeiro quadro da página.
+    // Então ele espera o navegador avisar que o texto e o pôster já apareceram.
+    const pintada = new Promise((r) => {
+      setTimeout(r, 1500)
+      new PerformanceObserver(r).observe({ type: 'paint', buffered: true })
     })
-  }, { scope: root, dependencies: [current], revertOnUpdate: true })
+    Promise.all([import('../../cena/palco'), pintada])
+      .then(([{ montarPalco }]) => montarPalco({
+        dados,
+        secao: el,
+        canvas: canvas.current,
+        capitulos: [...el.querySelectorAll('.cap')],
+        graus: [linhaNua.superficie, linhaIsolada.superficie, PREMISSAS.ambiente],
+        signal: fim.signal,
+        aoPrimeiro: (abrindo) => { el.dataset.cena = abrindo ? 'abrindo' : 'viva' },
+        aoPerder: cair,
+        aoTrocar: (...m) => setMundo(m),
+        aoMedir: ({ x, y, graus, livre, visivel }) => {
+          const estado = [x.toFixed(1), y.toFixed(1), !visivel || graus === null ? 'some' : livre ? 'linha' : 'mao', graus === null ? '' : numero(graus)]
+          if (estado.join() === exibido.join()) return
+          const el = mira.current
+          el.style.translate = `${estado[0]}px ${estado[1]}px`
+          el.dataset.modo = estado[2]
+          el.dataset.lado = x > innerWidth - Math.min(256, innerWidth * 0.34) ? 'esquerda' : 'direita'
+          if (estado[3] && estado[3] !== exibido[3]) {
+            el.lastElementChild.firstElementChild.textContent = estado[3]
+            cursor.current.style.setProperty('--t', naEscala(graus).toFixed(3))
+          }
+          exibido = estado
+        },
+      }))
+      .then((p) => { palco.current = p; p.termica(escolha.current) })
+      .catch((erro) => {
+        if (fim.signal.aborted) return
+        console.warn('Cena 3D indisponível:', erro)
+        cair()
+      })
+    return () => fim.abort()
+  }, [])
+
+  const trocar = () => {
+    escolha.current = !escolha.current
+    setTermica(escolha.current)
+    palco.current?.termica(escolha.current)
+  }
+  // o cabeçalho troca de cor junto
+  useEffect(() => { dispatchEvent(new Event('baracho:mundo')) }, [mundo])
 
   return (
-    <section ref={root} id="home" className="hero" aria-label="Especialidades da Baracho" aria-roledescription="carrossel">
-      <div data-hero-parallax className="hero-scene">
-        <div data-hero-media className="absolute inset-0 overflow-hidden">
-          <div data-hero-img className="absolute inset-0">
-            <HeroVideo paused={paused} onPlayingChange={setPlaying} />
+    <section id="home" ref={secao} class="linha" data-mundo={mundo[0]} data-cabeca={mundo[1]}>
+      <div class="tela">
+        <picture class="espera">
+          <source media="(max-aspect-ratio: 9/10)" srcset="/cena/espera-alta.webp" width="1170" height="1300" />
+          <img src="/cena/espera.webp" alt="" width="2340" height="1000" fetchpriority="high" decoding="async" />
+        </picture>
+        <canvas ref={canvas} role="img"
+          aria-label="Linha de vapor em 3D, com um trecho de tubo descoberto. Conforme a página rola, a lã e o alumínio são montados sobre ele. O botão Ver o calor mostra a mesma cena numa câmera térmica." />
+        <div class="visor" aria-hidden="true">
+          <div class="regua" ref={cursor}>
+            {marcas.map((m) => <span key={m} style={{ '--t': naEscala(m) }}>{m}</span>)}
+            <i />
           </div>
+          <p class="mira" ref={mira} data-modo="some"><i /><span><b>{numero(linhaNua.superficie)}</b> °C</span></p>
         </div>
       </div>
+      <button type="button" class="olho" onClick={trocar}>{termica ? 'Ver a olho nu' : 'Ver o calor'}</button>
 
-      <div className="container-x hero-layout">
-        <div data-hero-content className="hero-main">
-          <div className="hero-editorial">
-            <p data-hero-fade className="hero-kicker"><Slashes /> Serviços industriais <span/> Desde 2013</p>
-            <div aria-live="polite" aria-atomic="true">
-              <h1 key={slide.model} aria-label={slide.title.join(' ')}>
-                {slide.title.map((line) => (
-                  <span key={line} className="line-clip block" aria-hidden="true">
-                    <span data-hero-line className="block">{line}</span>
-                  </span>
-                ))}
-              </h1>
-              <p data-copy className="hero-copy">{slide.copy}</p>
-            </div>
-            <div data-hero-fade className="hero-actions">
-              <a href="#services" className="btn btn-primary" data-magnetic="0.18">
-                <Roll>Ver serviços</Roll><Arrow direction="se" />
-              </a>
-              <a href="#projects" className="text-link"><Roll>Ver projetos</Roll><Arrow direction="ne" size={17} /></a>
-            </div>
+      <div class="capitulos">
+        <header class="cap cap-abertura">
+          <h1><b>Baracho</b> <span>Isolamento térmico <br />e serviços industriais</span></h1>
+          <p>Em todo o Brasil desde 2013.</p>
+          <div class="acoes">
+            <a class="botao" href="#contact">Pedir orçamento <Arrow direction="ne" /></a>
+            <a class="elo" href="#perda">Calcular a perda</a>
           </div>
+        </header>
 
-          <figure className={`hero-piece piece-${slide.model}`}
-            onTouchStart={(event) => { start.current = event.touches[0].clientX }}
-            onTouchEnd={(event) => {
-              if (start.current === null) return
-              const delta = event.changedTouches[0].clientX - start.current
-              if (Math.abs(delta) > 48) advance(delta < 0 ? 1 : -1)
-              start.current = null
-            }}>
-            <div data-hero-object key={slide.model} className="hero-model">
-              <img src={`/images/estudio/${slide.model}.webp`}
-                srcSet={`/images/estudio/${slide.model}-sm.webp 760w, /images/estudio/${slide.model}.webp 1700w`}
-                sizes="(max-width: 760px) 100vw, 67vw" fetchPriority="high" alt={slide.alt} />
-            </div>
-          </figure>
-        </div>
+        <article class="cap" style={{ '--largura': '118%' }}>
+          <h2><b>{grau(linhaNua.superficie)}</b> <span>no tubo descoberto</span></h2>
+          <p>
+            O vapor entra a {grau(LINHA.fluido)}. Sem isolamento, cada metro desta linha de 8 polegadas
+            joga {watt(linhaNua.watts)} no ar. É calor que já custou combustível.
+          </p>
+        </article>
 
-        <div data-hero-strip className="hero-controls">
-          <a href="#campo" aria-label="Explorar o trabalho em campo" data-hero-feature className="explore"><Arrow direction="down" size={18}/><span>Role para explorar</span></a>
-          <div data-hero-feature className="hero-paging">
-            <p className="slide-label">{slide.caption}</p>
-            <span className="slide-index">0{current+1}</span>
-            <span className="slide-progress"><span style={{ transform: `scaleX(${(current+1)/slides.length})` }} /></span>
-            <span className="slide-count">0{slides.length}</span>
-            <div className="flex gap-2">
-              <button className="circle" aria-label="Especialidade anterior" onClick={() => advance(-1)}><Arrow direction="left"/></button>
-              <button className="circle" aria-label="Próxima especialidade" onClick={() => advance(1)}><Arrow /></button>
-            </div>
+        <article id="anatomia" class="cap" style={{ '--largura': '100%' }}>
+          <h2>Primeiro, <span>a lã</span></h2>
+          <p>
+            Calhas de lã de rocha se fecham em volta do tubo, uma encostada na outra.
+            Com {LINHA.espessura} mm, a superfície cai para {grau(linhaComLa.superficie)}.
+          </p>
+        </article>
+
+        <article class="cap" style={{ '--largura': '84%' }}>
+          <h2>Depois, <span>o alumínio</span></h2>
+          <p>
+            A chapa curvada na medida protege a lã da chuva e do pisoteio, e as cintas seguram tudo.
+            Na válvula vai uma jaqueta térmica, que sai para a manutenção e volta para o lugar.
+          </p>
+        </article>
+
+        <article class="cap cap-final" data-mundo="visivel" style={{ '--largura': '76%' }}>
+          <h2><span>{grau(linhaIsolada.superficie)} por fora.</span> <span>{grau(LINHA.fluido)} por dentro.</span></h2>
+          <div>
+            <p>
+              A mesma linha, agora isolada. A perda caiu {reducao}%:
+              de {watt(linhaNua.watts)} para {watt(linhaIsolada.watts)} em cada metro.
+            </p>
+            <a class="elo" href="#perda">Calcular a perda da sua linha</a>
           </div>
-          {playing && <button className="play-control" aria-label={paused ? 'Reproduzir vídeo' : 'Pausar vídeo'} onClick={() => setPaused(!paused)}>
-            <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true">
-              <path d={paused ? 'M4 2L14 8L4 14Z' : 'M4 2H6V14H4ZM10 2H12V14H10Z'} />
-            </svg>
-          </button>}
-        </div>
+        </article>
       </div>
     </section>
   )

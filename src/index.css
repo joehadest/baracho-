@@ -1,629 +1,119 @@
 @import "tailwindcss";
+/* componentes da versão anterior: não geram estilo */
+@source not "./components/{Anatomy,Featured,Manifesto,Marquee,Stats,motion}";
 
-/* ===========================
-   DESIGN TOKENS (Tailwind v4)
-   =========================== */
+@font-face {
+  font-family: Archivo;
+  src: url(/fonts/archivo.woff2) format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+/* O título da abertura espera a fonte: em Arial ele seria largo, e pularia para a versão estreita */
+@font-face {
+  font-family: "Archivo abertura";
+  src: url(/fonts/archivo.woff2) format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: block;
+}
+/* Arial ajustada à Archivo: se a fonte atrasar, o texto não pula de lugar */
+@font-face { font-family: "Archivo larga"; src: local("Arial Bold"), local("Arial"); size-adjust: 121%; ascent-override: 73%; descent-override: 17%; }
+@font-face { font-family: "Archivo texto"; src: local("Arial"); size-adjust: 97%; ascent-override: 91%; descent-override: 22%; }
+
 @theme {
-  --font-sans: "Barlow", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Barlow Condensed", "Barlow", ui-sans-serif, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  /* Vermelho da marca */
-  --color-brand-300: #ff7a7e;
-  --color-brand-400: #ff5551;
-  --color-brand-500: #e02025;
-  --color-brand-600: #c3161c;
-  --color-brand-700: #8f1014;
-  --color-brand-900: #3a0a0c;
-
-  --color-paper: #efefeb;
-  --color-graphite: #191a1b;
-  --color-muted: #aaaab0;
-  --color-slate: #525456;
-
-  /* Grafite */
-  --color-ink-950: #0b0b0d;
-  --color-ink-900: #131415;
-  --color-ink-850: #191a1c;
-  --color-ink-800: #1d1d22;
-  --color-ink-700: #2a2a31;
-  --color-ink-600: #3a3a43;
-
-  --color-line: rgb(255 255 255 / 0.14);
-  --color-line-strong: rgb(255 255 255 / 0.26);
-
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-
-  --animate-marquee: marquee 45s linear infinite;
-  --animate-fade-up: fade-up 0.9s var(--ease-out-expo) both;
-  --animate-nudge: nudge 1.8s var(--ease-out-expo) infinite;
-
-  @keyframes marquee {
-    from { transform: translateX(0); }
-    to { transform: translateX(-50%); }
-  }
-
-  @keyframes nudge {
-    0%, 100% { transform: translateX(0); }
-    40% { transform: translateX(8px); }
-  }
-
-  @keyframes fade-up {
-    from { opacity: 0; transform: translateY(24px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
+  --color-noite: #07031a;
+  --color-creme: #fff6df;
+  --color-alu: #d6dbdd;
+  --color-tinta: #150b2e;
+  --font-sans: Archivo, "Archivo texto", sans-serif;
 }
 
-/* ===========================
-   BASE
-   =========================== */
+/*
+ * Dois mundos. Térmico: a cor é temperatura (mesma escala de src/lib/termico.js).
+ * Visível: alumínio e tinta anil. O vermelho da marca é o meio da escala.
+ */
+:root {
+  --noite: #07031a;
+  --creme: #fff6df;
+  --alu: #d6dbdd; /* igual a PAGINA em src/cena/palco.js: o piso da cena é a própria página */
+  --alu-claro: #e9edee;
+  --alu-escuro: #b7c0c5;
+  --tinta: #150b2e;
+  --tinta-2: #4b4465;
+  --escala-cores: #07031a, #120839 10%, #2a0c6b 22%, #5a1190 34%, #96168f 46%, #c91e63 56%, #e02a2b 64%, #f4600f 74%, #fc9a12 84%, #ffd34a 93%, #fff8e1;
+  --margem: clamp(1.25rem, 4vw, 4.5rem);
+  --secao: clamp(6rem, 13vw, 13rem);
+  --corpo-g: clamp(1.08rem, 1.3vw, 1.38rem);
+  --sai: cubic-bezier(.16, 1, .3, 1);
+}
+[data-mundo='termico'] { --texto: var(--creme); }
+[data-mundo='visivel'] { --texto: var(--tinta); }
+
 @layer base {
   html {
-    --gutter: clamp(1.25rem, 5.6vw, 8rem);
-    --page: 112rem;
-    --margin: max(var(--gutter), calc((100vw - var(--page)) / 2 + var(--gutter)));
-    --section: clamp(5rem, 9vw, 10rem);
-    -webkit-tap-highlight-color: transparent;
+    background: var(--noite);
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
+    @media (prefers-reduced-motion: no-preference) { scroll-behavior: smooth; }
   }
-  /* Sem scroll-behavior: smooth aqui — o Lenis cuida da suavidade, e o
-     ScrollTrigger copiaria o "smooth" para o estilo inline, quebrando os pins. */
-
-  /* Trava o scroll enquanto lightbox, menu mobile ou intro estão ativos */
-  html:has(dialog[open]),
-  html.scroll-locked {
-    overflow: hidden;
-  }
-
   body {
-    @apply bg-ink-950 font-sans text-zinc-100 antialiased;
-    text-rendering: optimizeLegibility;
-    font-variant-ligatures: common-ligatures;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    font-weight: 430;
+    color: var(--tinta);
+    -webkit-font-smoothing: antialiased;
   }
-
-  button:enabled, select { cursor: pointer; }
-  a, button { touch-action: manipulation; }
-  section[id], [data-sv-row], #values { scroll-margin-top: 4.5rem; }
-  #home, #anatomia { scroll-margin-top: 0; }
-  h1, h2, h3, h4 {
+  h1, h2, h3 {
+    font-family: Archivo, "Archivo larga", sans-serif;
+    font-weight: 800;
+    font-stretch: 125%;
+    line-height: .9;
+    letter-spacing: -.035em;
     text-wrap: balance;
   }
-
-  p {
-    text-wrap: pretty;
-  }
-
-  ::selection {
-    @apply bg-brand-500 text-white;
-  }
-
-  :focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 4px;
-  }
-
-  /* Scrollbar */
-  html {
-    scrollbar-color: var(--color-ink-600) var(--color-ink-950);
-  }
+  main { overflow-x: clip; } /* nada alarga a página no celular, nem enquanto a fonte não chegou */
+  /* as seções têm muito respiro em cima: a âncora para mais perto do título */
+  main > section[id]:not(#home) { scroll-margin-top: calc(var(--secao) * -.5); }
+  :focus-visible { outline: 3px solid #f4600f; outline-offset: 4px; }
+  ::selection { background: #f4600f; color: var(--noite); }
 }
 
-/* ===========================
-   COMPONENTES
-   =========================== */
-@layer components {
-  .container-x {
-    margin-inline: auto;
-    width: 100%;
-    max-width: var(--page);
-    padding-inline: var(--gutter);
-  }
+/* ---------- botões: esquentam rápido, esfriam devagar ---------- */
+@property --calor { syntax: '<number>'; inherits: true; initial-value: 0; }
 
-  .eyebrow, .technical {
-    font: 500 clamp(.68rem, .76vw, .8rem)/1.55 var(--font-mono);
-    letter-spacing: .13em;
-    text-transform: uppercase;
-  }
-  .eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: .85rem;
-  }
-  .eyebrow::before {
-    content: "";
-    width: 1.7rem;
-    height: 2px;
-    background: var(--color-brand-500);
-  }
-  .heading-xl {
-    font: 700 clamp(3.3rem, 7.7vw, 9rem)/.94 var(--font-display);
-    letter-spacing: -.032em;
-    text-transform: uppercase;
-  }
-  .btn, .text-link, .quote-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 1rem;
-    font-size: 1rem;
-    font-weight: 600;
-    line-height: 1.35;
-    white-space: nowrap;
-    transition: color .3s, background .3s, border-color .3s;
-  }
-  .btn {
-    min-height: 3.5rem;
-    padding: 1rem 1.6rem;
-    border-radius: 3px;
-    gap: 2rem;
-  }
-  .btn-primary {
-    color: white;
-    background: var(--color-brand-500);
-  }
-  .btn-primary:hover { background: var(--color-brand-600); }
-  .btn-primary:active { background: var(--color-brand-700); }
-  .btn:focus-visible { outline-color: var(--color-brand-400); }
-  .text-link { gap: .7rem; min-height: 2.75rem; }
-  .text-link:hover { color: var(--color-brand-400); }
-  .arrow { flex: none; transition: translate .36s var(--ease-out-expo); }
-  .arrow--ne { rotate: -45deg; }
-  .arrow--se { rotate: 45deg; }
-  .arrow--down { rotate: 90deg; }
-  .arrow--up { rotate: -90deg; }
-  .arrow--left { rotate: 180deg; }
-  :is(a,button):hover .arrow--se { translate: 3px 3px; }
-  :is(a,button):hover .arrow--ne { translate: 3px -3px; }
-  :is(a,button):hover .arrow--up { translate: 0 -3px; }
-  .circle {
-    display: inline-grid;
-    place-items: center;
-    border: 1px solid currentColor;
-    border-color: color-mix(in srgb, currentColor 36%, transparent);
-    border-radius: 50%;
-    width: 3rem;
-    height: 3rem;
-    transition: color .3s, border-color .3s, background .3s;
-  }
-  .circle:hover:enabled { border-color: var(--color-brand-500); background: var(--color-brand-500); color: white; }
-  .circle:disabled { opacity: .35; }
-
-  /* Textura de grade técnica */
-  .bg-blueprint {
-    background-image:
-      linear-gradient(var(--color-line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--color-line) 1px, transparent 1px);
-    background-size: 64px 64px;
-    mask-image: radial-gradient(ellipse at center, black 20%, transparent 75%);
-  }
-
-  /* Ruído sutil para dar textura às superfícies escuras */
-  .bg-noise::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: 0.05;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-}
-
-/* ===========================
-   UTILITÁRIOS
-   =========================== */
-@utility no-scrollbar {
-  scrollbar-width: none;
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
-
-/* ===========================
-   ANIMAÇÕES DE SCROLL (CSS nativo)
-   Usa scroll-driven animations onde o navegador suporta;
-   nos demais o conteúdo aparece normalmente.
-   =========================== */
-@keyframes reveal {
-  from { opacity: 0; transform: translateY(40px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes reveal-scale {
-  from { opacity: 0; transform: scale(0.94); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .reveal {
-      animation: reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 55%;
-    }
-    .reveal-scale {
-      animation: reveal-scale linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 60%;
-    }
-  }
-}
-
-/* ===========================
-   MOTION — peças de suporte ao GSAP + CSS moderno
-   =========================== */
-
-/* Linha com máscara: o overflow corta os caracteres que sobem,
-   e o padding extra preserva acentos (õ, ç, ê) apesar do leading apertado */
-.line-clip,
-.split-line-mask {
-  overflow: clip;
-  padding-block: 0.12em 0.1em;
-  margin-block: -0.12em -0.1em;
-}
-.hero-char { backface-visibility: hidden; }
-
-/* Texto que rola no hover (cópia desenhada com text-shadow) */
-.roll {
+.botao {
+  --calor: var(--base, 0); /* no formulário, --base sobe com os campos preenchidos */
   display: inline-flex;
-  overflow: clip;
-  height: 1lh;
-}
-.roll-inner {
-  display: inline-block;
-  text-shadow: 0 1lh 0 currentColor;
-  transition: transform 0.6s var(--ease-out-expo);
-}
-:is(a, button):hover .roll-inner {
-  transform: translateY(-1lh);
-}
-
-/* Cursor seguidor */
-.cursor-ring {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 150;
-  display: none;
-  place-items: center;
-  width: 1.8rem;
-  height: 1.8rem;
-  border: 1px solid rgb(152 152 152 / 0.75);
-  border-radius: 9999px;
-  pointer-events: none;
-  transition:
-    width 0.45s var(--ease-out-expo),
-    height 0.45s var(--ease-out-expo),
-    background-color 0.35s,
-    border-color 0.35s,
-    opacity 0.3s;
-}
-html.has-cursor:not(:has(dialog[open])) .cursor-ring {
-  display: grid;
-}
-.cursor-ring[data-state="hover"] {
-  width: 2.8rem;
-  height: 2.8rem;
-  border-color: var(--color-brand-500);
-  background: color-mix(in oklab, var(--color-brand-500) 12%, transparent);
-}
-.cursor-ring[data-state="label"] {
-  width: 5.25rem;
-  height: 5.25rem;
-  border-color: transparent;
-  background: var(--color-brand-500);
-}
-.cursor-ring[data-state="hidden"] {
-  width: 0.5rem;
-  height: 0.5rem;
-  opacity: 0 !important;
-}
-.cursor-label {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: white;
-  opacity: 0;
-  transition: opacity 0.3s;
-}
-.cursor-ring[data-state="label"] .cursor-label {
-  opacity: 1;
-}
-.has-cursor [data-cursor] {
-  cursor: none;
-}
-
-/* Indicador "role" do hero */
-.scroll-cue::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--color-brand-500);
-  animation: scroll-cue 2.2s var(--ease-out-expo) infinite;
-}
-@keyframes scroll-cue {
-  0% { transform: translateY(-100%); }
-  60%, 100% { transform: translateY(100%); }
-}
-
-/* Barra de progresso da página — scroll-driven animation pura em CSS */
-.scroll-progress {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 60;
-  height: 2px;
-  transform-origin: left;
-  transform: scaleX(0);
-  background: linear-gradient(90deg, var(--color-brand-700), var(--color-brand-400));
-  pointer-events: none;
-}
-@supports (animation-timeline: scroll()) {
-  .scroll-progress {
-    animation: grow-x linear both;
-    animation-timeline: scroll(root block);
-  }
-}
-@keyframes grow-x {
-  to { transform: scaleX(1); }
-}
-
-/* Borda em gradiente cônico girando — @property permite animar o ângulo */
-@property --angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-.border-spin {
-  --angle: 0deg;
-  border: 1px solid transparent;
-  background:
-    linear-gradient(var(--color-ink-900), var(--color-ink-900)) padding-box,
-    conic-gradient(
-        from var(--angle),
-        var(--color-line) 0deg,
-        var(--color-brand-500) 60deg,
-        var(--color-line) 120deg,
-        var(--color-line) 360deg
-      )
-      border-box;
-  animation: spin-angle 6s linear infinite;
-}
-.border-spin:not([data-inview]) {
-  animation-play-state: paused;
-}
-@keyframes spin-angle {
-  to { --angle: 360deg; }
-}
-
-/* Holofote que segue o mouse nos cards (variáveis --mx/--my via JS) */
-.spotlight {
-  position: relative;
-}
-.spotlight::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.5s;
-  background: radial-gradient(
-    420px circle at var(--mx, 50%) var(--my, 50%),
-    color-mix(in oklab, var(--color-brand-500) 16%, transparent),
-    transparent 60%
-  );
-}
-.spotlight:hover::before {
-  opacity: 1;
-}
-
-/* Texto contornado (marca d'água) que é "preenchido" de vermelho */
-.text-outline {
-  color: transparent;
-  -webkit-text-stroke: 1px var(--color-line-strong);
-}
-
-/* View Transitions (filtros e lightbox) */
-::view-transition-group(*) {
-  animation-duration: 0.6s;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-}
-/* Cards da galeria: nome de transição só durante a troca de filtro */
-html.vt-filter [data-project] {
-  view-transition-name: var(--vt-name);
-}
-
-/* Legenda do lightbox entra junto com a foto (sobe e aparece) */
-::view-transition-new(lightbox-caption) {
-  animation: vt-caption-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-::view-transition-old(lightbox-caption) {
-  animation: vt-fade-out 0.2s ease both;
-}
-@keyframes vt-caption-in {
-  from { opacity: 0; transform: translateY(14px); }
-}
-@keyframes vt-fade-out {
-  to { opacity: 0; }
-}
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.35s;
-}
-
-/* Entrada do lightbox com @starting-style (sem JS) */
-dialog[open] {
-  opacity: 1;
-  transition: opacity 0.4s var(--ease-out-expo), overlay 0.4s allow-discrete, display 0.4s allow-discrete;
-}
-@starting-style {
-  dialog[open] {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-/* Assinatura e navegação */
-.brand { display: inline-flex; align-items: center; gap: .64rem; color: white; }
-.brand img { height: 2.85rem; width: auto; transition: transform .5s var(--ease-out-expo); }
-.brand:hover img { transform: rotate(-7deg); }
-.brand > span {
-  display: flex;
-  flex-direction: column;
-  font: 800 2.03rem/.87 var(--font-display);
-  text-transform: uppercase;
-  letter-spacing: .013em;
-}
-.brand small { font: 600 .585rem/1 var(--font-sans); letter-spacing: .128em; margin-top: .33rem; }
-.skip-link {
-  position: fixed;
-  z-index: 160;
-  top: .8rem;
-  left: var(--gutter);
-  translate: 0 -200%;
-  padding: 1rem;
-  background: white;
-  color: black;
-}
-.skip-link:focus { translate: 0; }
-.masthead {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 50;
-  color: white;
-  transition: transform .5s var(--ease-out-expo), background .35s;
-}
-.masthead-inner {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-height: clamp(5.3rem, 7vw, 7.4rem);
-  transition: min-height .45s var(--ease-out-expo);
-}
-.masthead-inner::after {
-  content: '';
-  height: 1px;
-  background: rgb(255 255 255 / .2);
-  position: absolute;
-  inset: auto var(--gutter) 0;
-}
-.masthead[data-scrolled=true], .masthead:focus-within { background: rgb(11 11 13 / .98); }
-.masthead[data-scrolled=true] .masthead-inner { min-height: 4.6rem; }
-.masthead[data-hidden=true]:not(:has(:focus-visible)) { transform: translateY(-101%); }
-.main-nav { display: flex; gap: clamp(1.6rem, 3vw, 4rem); align-items: center; }
-.main-nav a {
-  display: inline-flex;
-  position: relative;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  color: #dadadd;
-  font-size: .97rem;
-  font-weight: 500;
-  transition: color .3s;
+  gap: .7em;
+  min-height: 3.6rem;
+  padding: .5em 1.35em .55em;
+  background: linear-gradient(90deg, var(--escala-cores)) calc((.625 + var(--calor) * .27) * 100%) 0 / 900% 100%;
+  color: #fff;
+  font-size: 1.18rem;
+  font-weight: 720;
+  font-stretch: 108%;
+  letter-spacing: -.01em;
+  line-height: 1.1;
+  transition: --calor 2.4s cubic-bezier(.1, .5, .3, 1), color .5s .35s;
+  .arrow { transition: transform .5s var(--sai); }
+  &:hover, &:focus-visible {
+    --calor: 1;
+    color: var(--noite);
+    transition: --calor .22s ease-out, color .12s;
+    .arrow { transform: translateX(.2em); }
+  }
+  &:active { --calor: 1.35; }
 }
-.main-nav a::before {
-  position: absolute;
-  content: "";
-  left: -.88rem;
-  width: .4rem;
-  height: .4rem;
-  background: var(--color-brand-500);
-  scale: 0;
-  transition: scale .3s;
-}
-.main-nav a:is(:hover,[aria-current]) { color: white; }
-.main-nav [aria-current]::before { scale: 1; }
-.quote-link {
-  gap: 1.35rem;
-  font-size: .95rem;
-  border-radius: 3px;
-  min-height: 2.9rem;
-  padding-inline: 1.15rem;
-  border: 1px solid #ffffff70;
-}
-.quote-link svg { color: var(--color-brand-400); }
-.quote-link:hover { border-color: white; background: white; color: var(--color-ink-950); }
-.menu-toggle { position: relative; width: 44px; height: 44px; margin-right: -8px; }
-.menu-toggle span { position: absolute; width: 24px; background: white; height: 2px; left: 10px; top: 17px; transition: transform .35s; }
-.menu-toggle span + span { top: 25px; }
-.menu-close span:first-child { transform: translateY(4px) rotate(45deg); }
-.menu-close span + span { transform: translateY(-4px) rotate(-45deg); }
-.menu-sheet { position: fixed; inset: 0; width: 100%; max-width: none; max-height: none; height: 100dvh; background: var(--color-ink-950); color: white; overflow-y: auto; }
-.menu-sheet::backdrop { background: var(--color-ink-950); }
-.menu-sheet nav { padding-block: clamp(1rem, 5svh, 4rem) 3rem; }
-.menu-sheet nav a:not(.btn) {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-  text-transform: uppercase;
-  font: 700 clamp(2rem, 6svh, 4rem)/1 var(--font-display);
-  padding-block: 2svh;
-  border-bottom: 1px solid var(--color-line);
-  transition: translate .48s var(--ease-out-expo), opacity .48s;
-}
-.menu-sheet small { color: var(--color-muted); font: .72rem var(--font-mono); }
-.menu-sheet nav .arrow { margin-left: auto; }
-.menu-sheet nav [aria-current] { color: var(--color-brand-400); }
-.menu-sheet .btn { width: 100%; margin-top: 6svh; }
-@starting-style { .menu-sheet[open] nav a:not(.btn) { opacity: 0; translate: 0 1.5rem; } }
-@media (max-width:1023px) {
-  .main-nav { display: none; }
-  .masthead-inner { min-height: 5rem; }
-}
-@media (max-width:639px) {
-  .brand { gap: .48rem; }
-  .brand img { height: 2.3rem; }
-  .brand > span { font-size: 1.6rem; }
-  .brand small { font-size: .46rem; }
-  .masthead-inner, .masthead[data-scrolled=true] .masthead-inner { min-height: 4.25rem; gap: .4rem; }
-  .quote-link { padding: 0; border: none; font-size: .9rem; gap: .4rem; }
-}
-@media (max-width:355px) {
-  .quote-link { font-size: .8rem; }
-  .quote-link svg { display: none; }
-}
-@media (max-width:1023px) and (max-height:500px) and (orientation:landscape) {
-  .brand { gap: .48rem; }
-  .brand img { height: 2.05rem; }
-  .brand > span { font-size: 1.45rem; }
-  .brand small { font-size: .43rem; }
-  .masthead-inner, .masthead[data-scrolled=true] .masthead-inner { min-height: 3.5rem; }
-  .quote-link { min-height: 2.3rem; font-size: .84rem; padding-inline: .85rem; gap: .7rem; }
-}
-
-.lightbox {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  max-width: none;
-  height: 100dvh;
-  max-height: none;
-  margin: 0;
-  background: transparent;
-  padding: clamp(1.25rem, 3vw, 3.5rem);
-  color: white;
-  overscroll-behavior: contain;
-}
-.lightbox::backdrop { background: rgb(9 10 11 / .98); }
-.lightbox[open] { display: flex; flex-direction: column-reverse; align-items: center; justify-content: start; gap: 1.2rem; }
-.lightbox-controls { width: 100%; max-width: 96rem; display: flex; align-items: center; gap: .6rem; }
-.lightbox-controls span { margin-right: auto; }
-.lightbox figure { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; margin-block: auto; }
-.lightbox img { max-width: 86vw; width: auto; height: auto; max-height: max(38dvh, calc(100dvh - 19rem)); object-fit: contain; }
-.lightbox figcaption { text-align: center; max-width: 38rem; }
-@media (max-height:580px) {
-  .lightbox[open] { flex-direction: column; justify-content: flex-start; }
-  .lightbox-controls { order: -1; }
-  .lightbox figure { flex-direction: row; gap: 1rem; }
-  .lightbox img { max-width: 52vw; max-height: 60dvh; }
-  .lightbox figcaption { text-align: left; }
+.elo {
+  position: relative;
+  &::after { content: ''; position: absolute; inset: -.65rem -.4rem; } /* área de toque confortável, sem mudar o desenho */
+  font-weight: 640;
+  text-decoration: underline 2px;
+  text-underline-offset: .28em;
+  text-decoration-color: color-mix(in srgb, currentColor 38%, transparent);
+  transition: text-decoration-color 1.4s, text-underline-offset .4s var(--sai);
+  &:hover { text-decoration-color: #f4600f; text-underline-offset: .4em; transition-duration: .12s, .4s; }
 }

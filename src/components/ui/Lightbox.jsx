@@ -1,125 +1,79 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
-import { Arrow } from './Identity'
-import { categoryLabel } from '../../data/projects'
-import { lockScroll, viewTransition } from '../../lib/motion'
-import { preloadImage, responsive, SIZES } from '../../lib/images'
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
+import { transicao } from '../../lib/transicao'
+import Arrow from './Arrow'
+import './lightbox.css'
 
-/**
- * Abre o lightbox com a foto "voando" da miniatura (View Transitions).
- * Antes, garante que a foto grande já está decodificada (no máx. 300 ms), para
- * que imagem e legenda apareçam juntas, sem quadro vazio no meio.
- */
-let openRequest = 0
-export const openLightbox = async (thumb, image, open) => {
-  const request = ++openRequest
-  await preloadImage(image, SIZES.lightbox)
-  if (request !== openRequest || !thumb?.isConnected || document.querySelector("dialog[open]")) return
-  if (thumb) thumb.style.viewTransitionName = 'lightbox-img'
-  viewTransition(() => {
-    if (thumb) thumb.style.viewTransitionName = ''
-    flushSync(open)
+const arquivo = ({ id }) => `/images/campo/${id}.webp`
+
+// Garante a foto pronta antes da troca, para não piscar vazia (no máximo 300 ms)
+const carregar = (obra) => {
+  const img = new Image()
+  img.src = arquivo(obra)
+  return Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 300))])
+}
+
+/** Abre a partir da miniatura: a foto "voa" até o centro da tela. */
+export const abrirFoto = async (miniatura, obra, abrir) => {
+  await carregar(obra)
+  if (!miniatura.isConnected || document.querySelector('dialog[open]')) return
+  miniatura.style.viewTransitionName = 'foto'
+  transicao(() => {
+    miniatura.style.viewTransitionName = ''
+    abrir()
   })
 }
 
-/**
- * Lightbox baseado no <dialog> nativo: foco preso, ESC e camada "top-layer"
- * sem precisar de portal. `index === null` mantém fechado.
- */
-const Lightbox = ({ items, index, onClose, onChange }) => {
-  const dialogRef = useRef(null)
-  const lockId = useId()
-  const [failed, setFailed] = useState(null)
-  const item = items[index]
-  const isOpen = Boolean(item)
-  const request = useRef(0)
-  const touch = useRef(null)
+const Lightbox = ({ items, index, onChange, onClose }) => {
+  const dialogo = useRef(null)
+  const toque = useRef(null)
+  const obra = items[index]
 
-  // useLayoutEffect: o showModal() precisa acontecer dentro do flushSync da
-  // View Transition, para que a foto "voe" da miniatura até o lightbox.
   useLayoutEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-    if (isOpen && !dialog.open) dialog.showModal()
-    if (!isOpen && dialog.open) dialog.close()
-    if (!isOpen) return
-    lockScroll(lockId, true)
-    return () => {
-      request.current++
-      lockScroll(lockId, false)
-    }
-  }, [isOpen, lockId])
+    const el = dialogo.current
+    if (obra && !el.open) el.showModal()
+    if (!obra && el.open) el.close()
+  }, [obra])
 
-  // Trocar de foto também é uma transição: imagem e legenda trocam juntas
-  const go = (step) => {
-    const next = (index + step + items.length) % items.length
-    const token = ++request.current
-    preloadImage(items[next].image, SIZES.lightbox).then(() => {
-      if (token !== request.current || !dialogRef.current?.open) return
-      viewTransition(() => {
-        if (token === request.current && dialogRef.current?.open) flushSync(() => onChange(next))
-      })
-    })
+  const ir = (passo) => {
+    const proxima = (index + passo + items.length) % items.length
+    carregar(items[proxima]).then(() => dialogo.current?.open && transicao(() => onChange(proxima)))
   }
 
   useEffect(() => {
-    if (!isOpen || items.length < 2) return
-    const onKey = (e) => {
-      if (e.key === 'ArrowLeft') go(-1)
-      if (e.key === 'ArrowRight') go(1)
+    if (!obra) return
+    const tecla = (e) => {
+      if (e.key === 'ArrowLeft') ir(-1)
+      if (e.key === 'ArrowRight') ir(1)
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    addEventListener('keydown', tecla)
+    return () => removeEventListener('keydown', tecla)
   })
 
+  const soltar = (e) => {
+    const [t0, t1] = [toque.current, e.changedTouches[0]]
+    toque.current = null
+    if (!t0) return
+    const [dx, dy] = [t1.clientX - t0.clientX, t1.clientY - t0.clientY]
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) ir(dx > 0 ? -1 : 1)
+  }
+
   return (
-    <dialog
-      ref={dialogRef}
-      data-lenis-prevent
-      onClose={onClose}
-      onClick={(e) => { if (e.target === dialogRef.current) onClose() }}
-      aria-label={item ? item.title : 'Visualização do projeto'}
-      className="lightbox"
-    >
-      {item && (
+    <dialog ref={dialogo} class="lightbox" aria-label={obra?.title ?? 'Foto da obra'} onClose={onClose}
+      onClick={(e) => { if (e.target === dialogo.current) onClose() }}>
+      {obra && (
         <>
-          <figure key={item.image}
-            onTouchStart={(e) => { touch.current = e.touches.length === 1 ? e.touches[0] : null }}
-            onTouchEnd={(e) => {
-              if (!touch.current || items.length < 2) return
-              const dx = e.changedTouches[0].clientX - touch.current.clientX
-              const dy = e.changedTouches[0].clientY - touch.current.clientY
-              if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx > 0 ? -1 : 1)
-              touch.current = null
-            }}>
-            {failed === item.image ? (
-              <div className="grid place-items-center gap-4 text-center">
-                <p>Não foi possível carregar a foto.</p>
-                <button className="btn btn-primary" onClick={() => setFailed(null)}>Tentar novamente</button>
-              </div>
-            ) : (
-              <img {...responsive(item.image, SIZES.lightbox)} alt={item.title}
-                onError={() => setFailed(item.image)} style={{ viewTransitionName: 'lightbox-img' }} />
-            )}
-            <figcaption aria-live="polite" style={{ viewTransitionName: 'lightbox-caption' }}>
-              <span className="technical text-muted">{item.location || categoryLabel(item)}</span>
-              <h3 className="mt-2 text-2xl leading-tight font-semibold sm:text-3xl">{item.title}</h3>
-              {item.description && <p className="mt-2 text-zinc-300">{item.description}</p>}
+          <figure onTouchStart={(e) => { toque.current = e.touches.length === 1 ? e.touches[0] : null }} onTouchEnd={soltar}>
+            <img key={obra.id} src={arquivo(obra)} width={obra.w} height={obra.h} alt={obra.title} />
+            <figcaption aria-live="polite">
+              <strong>{obra.title}</strong>
+              <span>{obra.location} · {obra.uf}</span>
+              <p>{obra.description}</p>
             </figcaption>
           </figure>
-          <div className="lightbox-controls">
-            <span className="technical" aria-live="polite">{String(index + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}</span>
-            {items.length > 1 && (
-              <>
-                <button onClick={() => go(-1)} aria-label="Anterior" className="circle"><Arrow direction="left" /></button>
-                <button onClick={() => go(1)} aria-label="Próximo" className="circle"><Arrow /></button>
-              </>
-            )}
-            <button onClick={onClose} aria-label="Fechar" className="circle ml-4" autoFocus>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="1.6" />
-              </svg>
-            </button>
+          <div class="lightbox-botoes">
+            <button type="button" onClick={() => ir(-1)} aria-label="Foto anterior"><Arrow direction="left" /></button>
+            <button type="button" onClick={() => ir(1)} aria-label="Próxima foto"><Arrow /></button>
+            <button type="button" onClick={onClose} autofocus>Fechar</button>
           </div>
         </>
       )}

@@ -1,105 +1,88 @@
-import { useEffect, useRef, useState } from 'react'
-import { lockScroll } from '../../lib/motion'
-import { Arrow, Logo } from '../ui/Identity'
-import Roll from '../ui/Roll'
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { paginas } from '../../data/menu'
+import Arrow from '../ui/Arrow'
+import Logo from '../ui/Logo'
+import './header.css'
 
-const navItems = [
-  { name: 'Início', href: '#home' },
-  { name: 'Serviços', href: '#services' },
-  { name: 'A Baracho', href: '#about' },
-  { name: 'Projetos', href: '#projects' },
-  { name: 'Contato', href: '#contact' },
-]
 
 const Header = () => {
-  const [scrolled, setScrolled] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [active, setActive] = useState('#home')
-  const [hidden, setHidden] = useState(false)
-  const dialog = useRef(null)
+  const [mundo, setMundo] = useState('visivel')
+  const [assina, setAssina] = useState(false) // na abertura o nome está no título; ele vem para cá quando o título sai
+  const [recolhido, setRecolhido] = useState(false)
+  const [aberto, setAberto] = useState(false)
+  const menu = useRef(null)
 
+  // Cor: acompanha o trecho da página que está passando por baixo do cabeçalho
   useEffect(() => {
-    let lastY = window.scrollY
-    let frame
-    const sections = navItems.map((item) => document.querySelector(item.href))
-    const update = () => {
-      frame = null
-      const y = window.scrollY
-      const index = sections.findLastIndex((el) => el && el.getBoundingClientRect().top <= window.innerHeight * 0.4)
-      setActive(navItems[Math.max(index, 0)].href)
-      setScrolled(y > 24)
-      if (Math.abs(y - lastY) > 6 || y === 0) {
-        setHidden(y > lastY && y > 400)
-        lastY = y
-      }
+    const titulo = document.querySelector('h1')
+    const ver = () => {
+      setAssina(titulo.getBoundingClientRect().top < 120)
+      // o último na ordem do documento é o mais interno: um capítulo vale mais que a seção dele
+      const embaixo = [...document.querySelectorAll('[data-mundo]:not(.cabecalho)')].findLast((el) => {
+        const r = el.getBoundingClientRect()
+        return r.top <= 34 && r.bottom > 34
+      })
+      setMundo(embaixo?.dataset.cabeca ?? embaixo?.dataset.mundo ?? 'visivel')
     }
-    const onScroll = () => { frame ??= requestAnimationFrame(update) }
-    update()
-    window.addEventListener('scroll', onScroll, { passive: true })
+    let y = scrollY
+    let quadro = 0
+    const rolar = () => {
+      quadro ||= requestAnimationFrame(() => {
+        quadro = 0
+        if (Math.abs(scrollY - y) > 6) {
+          setRecolhido(scrollY > y && scrollY > innerHeight * 0.7)
+          y = scrollY
+        }
+        ver()
+      })
+    }
+    ver()
+    addEventListener('scroll', rolar, { passive: true })
+    addEventListener('baracho:mundo', ver)
     return () => {
-      window.removeEventListener('scroll', onScroll)
-      cancelAnimationFrame(frame)
+      removeEventListener('scroll', rolar)
+      removeEventListener('baracho:mundo', ver)
+      cancelAnimationFrame(quadro)
     }
   }, [])
 
   useEffect(() => {
-    if (!menuOpen) return
-    const el = dialog.current
-    const desktop = window.matchMedia('(min-width: 1024px)')
-    const closeOnDesktop = () => { if (desktop.matches) setMenuOpen(false) }
+    if (!aberto) return
+    const el = menu.current
+    const largo = matchMedia('(min-width: 60rem)')
+    const fechar = () => setAberto(false)
     el.showModal()
-    lockScroll('menu', true)
-    desktop.addEventListener('change', closeOnDesktop)
+    largo.addEventListener('change', fechar)
     return () => {
-      desktop.removeEventListener('change', closeOnDesktop)
+      largo.removeEventListener('change', fechar)
       el.close()
-      lockScroll('menu', false)
     }
-  }, [menuOpen])
+  }, [aberto])
 
-  const close = () => setMenuOpen(false)
+  const fechar = () => setAberto(false)
 
   return (
     <>
-      <a className="skip-link" href="#services">Pular para os serviços</a>
-      <header className="masthead" data-scrolled={scrolled} data-hidden={hidden && !menuOpen}>
-        <div className="container-x masthead-inner">
-          <Logo />
-          <nav className="main-nav" aria-label="Principal">
-            {navItems.map((item) => (
-              <a key={item.href} href={item.href} aria-current={active === item.href ? 'location' : undefined}>
-                <Roll>{item.name}</Roll>
-              </a>
-            ))}
-          </nav>
-          <div className="flex items-center gap-3">
-            <a href="#contact" className="quote-link" data-magnetic="0.18">
-              <span className="hidden sm:inline-flex"><Roll>Solicitar orçamento</Roll></span>
-              <span className="sm:hidden">Orçamento</span>
-              <Arrow direction="ne" size={18} />
-            </a>
-            <button onClick={() => setMenuOpen(true)} aria-label="Abrir menu" aria-expanded={menuOpen}
-              aria-haspopup="dialog" aria-controls="menu" className="menu-toggle lg:hidden">
-              <span /><span />
-            </button>
-          </div>
-        </div>
-      </header>
-      <dialog ref={dialog} id="menu" data-lenis-prevent className="menu-sheet" aria-label="Menu" onCancel={close}>
-        <div className="container-x masthead-inner">
-          <Logo onClick={close} />
-          <button onClick={close} aria-label="Fechar menu" className="menu-toggle menu-close"><span /><span /></button>
-        </div>
-        <nav className="container-x" aria-label="Menu móvel">
-          {navItems.map((item, i) => (
-            <a key={item.href} href={item.href} onClick={close} aria-current={active === item.href ? 'location' : undefined}
-              style={{ transitionDelay: menuOpen ? `${60 + i * 48}ms` : '0ms' }}>
-              <small>0{i + 1}</small>{item.name}
-              <Arrow direction="ne" size={25} />
-            </a>
-          ))}
-          <a href="#contact" onClick={close} className="btn btn-primary">Solicitar orçamento <Arrow direction="ne" /></a>
+      <a class="pular" href="#services">Pular para os serviços</a>
+      <header class="cabecalho" data-mundo={mundo} data-recolhido={recolhido && !aberto} data-assina={assina}>
+        <Logo />
+        <nav aria-label="Principal">
+          {paginas.map(([nome, href]) => <a key={href} href={href}>{nome}</a>)}
         </nav>
+        <a class="cabecalho-pedir" href="#contact"><span>Pedir </span>orçamento</a>
+        <button type="button" class="cabecalho-menu" aria-haspopup="dialog" aria-expanded={aberto} aria-controls="menu" onClick={() => setAberto(true)}>
+          Menu
+        </button>
+      </header>
+      <dialog ref={menu} id="menu" class="menu" aria-label="Menu" onClose={fechar}>
+        <div>
+          <Logo onClick={fechar} />
+          <button type="button" class="cabecalho-menu" onClick={fechar}>Fechar</button>
+        </div>
+        <nav aria-label="Menu">
+          {paginas.map(([nome, href]) => <a key={href} href={href} onClick={fechar}>{nome}</a>)}
+        </nav>
+        <a class="botao" href="#contact" onClick={fechar}>Pedir orçamento <Arrow direction="ne" /></a>
       </dialog>
     </>
   )

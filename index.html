@@ -1,109 +1,58 @@
 <!doctype html>
-<html lang="pt-BR" class="scroll-locked">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/images/logo/simbolo.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0b0b0d" />
-    <meta name="color-scheme" content="dark" />
-    <meta name="description" content="Baracho Soluções e Serviços · Isolamento térmico e acústico, proteção passiva, alpinismo e pintura industrial desde 2013." />
-    <meta property="og:title" content="Baracho Soluções e Serviços" />
-    <meta property="og:description" content="Isolamento térmico e acústico, proteção passiva, alpinismo e pintura industrial desde 2013." />
-    <meta property="og:type" content="website" />
-    <meta property="og:image" content="/images/banners/banner.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Baracho | Isolamento térmico e serviços industriais</title>
-
-    <!-- Fontes hospedadas no próprio site: sem conexões extras e baixadas em paralelo com o JS -->
-    <link rel="preload" as="font" type="font/woff2" href="/fonts/barlow-condensed-latin-800-normal.woff2" crossorigin />
-    <link rel="preload" as="font" type="font/woff2" href="/fonts/barlow-condensed-latin-700-normal.woff2" crossorigin />
-    <link rel="preload" as="font" type="font/woff2" href="/fonts/barlow-latin-400-normal.woff2" crossorigin />
-    <link rel="preload" as="font" type="font/woff2" href="/fonts/barlow-latin-500-normal.woff2" crossorigin />
-    <link rel="preload" as="font" type="font/woff2" href="/fonts/barlow-latin-600-normal.woff2" crossorigin />
-    <link rel="preload" as="font" type="font/woff2" href="/fonts/jetbrains-mono-latin-400-normal.woff2" crossorigin />
-    <link rel="preload" as="font" type="font/woff2" href="/fonts/jetbrains-mono-latin-500-normal.woff2" crossorigin />
-    <link rel="preload" as="image" imagesrcset="/images/estudio/tubo-sm.webp 760w, /images/estudio/tubo.webp 1700w" imagesizes="(max-width: 760px) 100vw, 67vw" fetchpriority="high" />
-    <!-- Pôster do vídeo 3D do hero (mesma regra de largura do HeroVideo.jsx) -->
-    <link rel="preload" as="image" href="/video/hero/poster-960.webp" media="(max-width: 1023px)" fetchpriority="high" />
-    <link rel="preload" as="image" href="/video/hero/poster-1920.webp" media="(min-width: 1024px)" fetchpriority="high" />
-
-    <style>
-      /* Faixa latina (cobre o português: ç, ã, õ, é…) */
-      @font-face { font-family: "Barlow"; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/barlow-latin-400-normal.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-      @font-face { font-family: "Barlow"; font-style: normal; font-weight: 500; font-display: swap; src: url(/fonts/barlow-latin-500-normal.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-      @font-face { font-family: "Barlow"; font-style: normal; font-weight: 600; font-display: swap; src: url(/fonts/barlow-latin-600-normal.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-      @font-face { font-family: "Barlow"; font-style: normal; font-weight: 700; font-display: swap; src: url(/fonts/barlow-latin-700-normal.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-      @font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 500; font-display: swap; src: url(/fonts/barlow-condensed-latin-500-normal.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-      @font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 600; font-display: swap; src: url(/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-      @font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url(/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-      @font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 800; font-display: swap; src: url(/fonts/barlow-condensed-latin-800-normal.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-      @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-      @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url(/fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-
-      html, body { background: #0b0b0d; }
-      html.scroll-locked { overflow: hidden; }
-
-      /*
-       * Abertura em HTML/CSS puro: aparece no primeiro quadro, antes do JavaScript.
-       * As entradas usam transform (rodam na GPU), então seguem fluidas mesmo
-       * enquanto o navegador monta o resto do site. O React assume a saída.
-       */
-      @property --pl-pct { syntax: "<integer>"; inherits: false; initial-value: 0; }
-      #preloader { position: fixed; inset: 0; z-index: 200; color: #fff; font-family: "Barlow Condensed", "Arial Narrow", sans-serif; animation: pl-failsafe .5s 9s forwards; }
-      #preloader .pl-panel { position: absolute; left: 0; right: 0; height: 50%; background: #0b0b0d; }
-      #preloader .pl-top { top: 0; }
-      #preloader .pl-bottom { bottom: 0; }
-      #preloader .pl-redline { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #e31e24; opacity: .35; }
-      #preloader .pl-center { position: absolute; inset: 0; display: grid; place-items: center; }
-      #preloader .pl-stack { display: flex; flex-direction: column; align-items: center; }
-      #preloader .pl-clip { overflow: hidden; }
-      #preloader .pl-logo { margin: 0; font-size: clamp(3.5rem, 12vw, 9rem); line-height: .95; font-weight: 800; letter-spacing: -.025em; animation: pl-rise .9s cubic-bezier(.16,1,.3,1) .05s both; }
-      #preloader .pl-logo span { color: #e31e24; }
-      #preloader .pl-tag { margin: 0; font: 400 clamp(.65rem, 1.6vw, .75rem) "JetBrains Mono", ui-monospace, monospace; letter-spacing: .4em; text-transform: uppercase; color: #a1a1aa; animation: pl-rise .9s cubic-bezier(.16,1,.3,1) .15s both; }
-      #preloader .pl-foot { position: absolute; left: 0; right: 0; bottom: 2rem; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 1rem; max-width: 88rem; margin: 0 auto; }
-      @media (min-width: 640px) { #preloader .pl-foot { padding: 0 1.5rem; } }
-      @media (min-width: 1024px) { #preloader .pl-foot { padding: 0 2.5rem; } }
-      #preloader .pl-since { margin: 0; font: 400 .75rem "JetBrains Mono", ui-monospace, monospace; letter-spacing: .2em; text-transform: uppercase; color: #a1a1aa; animation: pl-rise .9s cubic-bezier(.16,1,.3,1) .2s both; }
-      #preloader .pl-count { margin: 0; font-size: clamp(3.75rem, 9vw, 6rem); line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; animation: pl-rise .9s cubic-bezier(.16,1,.3,1) .2s both; }
-      #preloader .pl-count > span:last-child { color: #e31e24; }
-      #preloader .pl-num { counter-reset: pct var(--pl-pct); animation: pl-count 2s cubic-bezier(.2,.7,.3,1) .1s both; }
-      #preloader .pl-num::before { content: counter(pct, decimal-leading-zero); }
-      #preloader .pl-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #e31e24; transform-origin: left; animation: pl-bar 2s cubic-bezier(.2,.7,.3,1) .1s both; }
-      @keyframes pl-rise { from { transform: translateY(110%); } }
-      @keyframes pl-count { from { --pl-pct: 0; } to { --pl-pct: 88; } }
-      @keyframes pl-bar { from { transform: scaleX(0); } to { transform: scaleX(.88); } }
-      /* Se o JavaScript falhar, a abertura some sozinha */
-      @keyframes pl-failsafe { to { opacity: 0; visibility: hidden; } }
-      @media (prefers-reduced-motion: reduce) { #preloader { display: none; } }
-    </style>
-    <noscript><style>#preloader { display: none; } html.scroll-locked { overflow: auto; }</style></noscript>
+    <meta name="description" content="Isolamento térmico e acústico, proteção passiva, alpinismo e pintura industrial em todo o Brasil desde 2013. Calcule quanto calor a sua linha perde e peça um orçamento." />
+    <meta name="theme-color" content="#d6dbdd" />
+    <link rel="icon" type="image/png" href="/images/logo/simbolo.png" />
+    <!-- %SITE% vira o endereço de produção no build (vite.config.js): as redes só aceitam imagem com URL completa -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="Baracho Soluções e Serviços" />
+    <meta property="og:title" content="Baracho Soluções e Serviços" />
+    <meta property="og:description" content="Isolamento térmico e acústico, proteção passiva, alpinismo e pintura industrial em todo o Brasil desde 2013." />
+    <meta property="og:image" content="%SITE%/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Linha de vapor vista por uma câmera térmica, com o título Baracho, isolamento térmico e serviços industriais." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "Baracho Soluções e Serviços",
+        "foundingDate": "2013-02-22",
+        "description": "Isolamento térmico e acústico, proteção passiva, alpinismo e pintura industrial em todo o Brasil.",
+        "areaServed": "BR",
+        "telephone": "+55 84 99926-3052",
+        "email": "comercial@barachorn.com",
+        "logo": "%SITE%/images/logo/simbolo.png",
+        "sameAs": ["https://www.instagram.com/barachorn"]
+      }
+    </script>
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/archivo.woff2" crossorigin />
+    <noscript>
+      <style>
+        /* sem JavaScript não há cena nem régua: ficam as imagens paradas, e o cabeçalho não acompanha a rolagem */
+        body .cabecalho { position: absolute; }
+        body .linha :is(.visor, .olho) { display: none; }
+        body .linha .cap::before { content: '' !important; }
+        body .linha .cap-final { background: url(/cena/pronta.webp) 50% / cover; }
+        body .linha h1 b { font-stretch: 120%; letter-spacing: -.035em; }
+      </style>
+    </noscript>
   </head>
   <body>
-    <div id="preloader" aria-hidden="true">
-      <div class="pl-panel pl-top" data-panel="top"></div>
-      <div class="pl-panel pl-bottom" data-panel="bottom"></div>
-      <div class="pl-redline" data-redline></div>
-      <div class="pl-center">
-        <div class="pl-stack">
-          <div class="pl-clip"><p class="pl-logo" data-logo>BARACHO<span>.</span></p></div>
-          <div class="pl-clip"><p class="pl-tag" data-tag>Soluções e Serviços</p></div>
-        </div>
-      </div>
-      <div class="pl-foot">
-        <div class="pl-clip"><p class="pl-since" data-meta>Desde 2013</p></div>
-        <div class="pl-clip"><p class="pl-count" data-meta><span class="pl-num" data-num></span><span>%</span></p></div>
-      </div>
-      <div class="pl-bar" data-bar></div>
-    </div>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="simbolo" viewBox="0 0 80.9 100">
+        <path fill="currentColor" d="M4.1 2.6C0.8 9.7, 0.3 15.5, 2.5 19.8C4 22.8, 5 23.9, 8.8 26.7C12.6 29.4, 22.8 33, 29.8 34.1C31.6 34.3, 49.6 37.9, 53.8 38.8C57.4 39.6, 61 41, 64.5 43.2C67.6 45, 69.1 48.8, 68.2 52.3C67.9 53.5, 66.3 57.3, 65.7 58C65.2 58.8, 66.6 58.9, 68.2 58.2C73.2 55.8, 77.4 47.5, 77.1 40.6C76.8 32.8, 72.1 27.1, 62.5 22.9C60.8 22.2, 52.9 20.1, 50.5 19.7C49.3 19.5, 43.8 18.2, 35.7 16.3C33.3 15.7, 30.8 15.1, 30.2 15C27.2 14.5, 20.5 12.3, 14 9.8C10.2 8.3, 6.2 5, 5.4 2.6C5 1.2, 4.7 1.2, 4.1 2.6" />
+        <path fill="#7a0206" d="M9.4 34.2C-2.2 36.5, -2.5 52.8, 8.9 60.5C11 61.8, 13.5 62.6, 18.9 63.6C19.9 63.8, 22.1 64.3, 23.9 64.7C27.2 65.5, 28.1 65.6, 26 65C25.3 64.8, 24.2 64.4, 23.6 64.2C23 63.9, 21.9 63.6, 21.3 63.5C18.9 63, 15.7 61, 14.5 59.3C14.2 58.9, 13.7 58.2, 13.3 57.7C8.6 52.3, 8.6 42, 13.2 38.8C13.6 38.5, 14.2 38, 14.4 37.8C15.8 36.3, 22.4 35.4, 22.7 36.6C22.7 36.9, 22.8 36.9, 23 36.6C23.3 35.9, 22.9 35.7, 20.5 35.8C15.9 36, 12.4 38, 10.1 41.8C9.5 42.9, 8.7 41.9, 9 40.5C9.3 39.3, 10.2 38.1, 11.9 36.6C14.6 34.3, 13.6 33.4, 9.4 34.2M47.1 70.1C49 71.3, 50.3 77.5, 49.3 80.3C47.9 84.3, 45.6 85.3, 40.4 84.3C38.4 83.9, 36.8 83.6, 36.7 83.6C36.3 83.7, 39.8 84.5, 43 85.1C47 85.9, 48 86.1, 49.9 86.3C51 86.3, 52.3 86.5, 53 86.6C53.6 86.8, 54.8 86.9, 55.5 86.9C56.7 87, 56.8 87, 56.2 86.9C54.9 86.6, 54.8 86.4, 55.9 85.3C58.2 83.1, 58.8 79.3, 57.6 75.2C56.7 72.3, 56.7 72.2, 57.4 72.2C58.1 72.2, 56.7 71.7, 54.8 71.3C54.1 71.2, 53.1 71, 52.5 70.9C48.1 69.9, 46.4 69.7, 47.1 70.1M3.5 71C1.7 72.8, 0.9 77.8, 1.7 81C3.8 89, 10.6 94, 21.9 95.7C22.7 95.8, 23.8 96, 24.2 96.1C25.4 96.3, 25.4 96.2, 24.2 95.9C15.1 93.4, 8.3 83.5, 10.8 76.6C10.9 76.2, 11.1 75.7, 11.2 75.4C11.2 75.2, 11.3 74.9, 11.3 74.7C11.4 74.6, 11.3 74.7, 11.1 75C10.5 75.9, 8.1 74.5, 5.2 71.6C4.2 70.6, 3.9 70.4, 3.5 71" />
+        <path fill="#ff0a0a" d="M17.5 36.5C15.9 36.9, 14.8 37.4, 14.4 37.8C14.2 38, 13.6 38.5, 13.2 38.8C8.6 42, 8.6 52.3, 13.3 57.7C13.7 58.2, 14.2 58.9, 14.5 59.3C15.6 60.9, 19 63.1, 21.1 63.4C21.6 63.5, 22.5 63.8, 23.1 64C23.7 64.2, 25.4 64.8, 27 65.3C29.8 66.2, 31.1 66.5, 37.6 67.9C39.5 68.3, 41.9 68.8, 43 69.1C44 69.3, 45.4 69.6, 46.1 69.7C47.6 69.9, 51.2 70.6, 52.5 70.9C53.1 71, 54.1 71.2, 54.8 71.3C55.6 71.5, 56.6 71.7, 57.1 71.9C57.6 72.1, 58.1 72.2, 58.2 72.2C59.1 72.2, 64 74.4, 65.9 75.6C66.4 76, 67.2 76.5, 67.6 76.8C70.5 78.7, 72.1 81.9, 71.3 84.3C70.3 87, 61.6 88.2, 53 86.6C52.4 86.5, 50.9 86.3, 49.9 86.3C48.9 86.2, 47.4 86, 46.7 85.9C43.9 85.4, 40.5 84.7, 39 84.3C38.1 84, 36.6 83.7, 35.6 83.4C34.6 83.2, 33.2 82.8, 32.4 82.5C30.1 81.8, 29.5 81.6, 28.6 81.4C28.1 81.3, 27.2 81.1, 26.7 80.9C26.1 80.6, 25.6 80.5, 25.5 80.5C25.3 80.5, 19.5 77.5, 19.1 77.2C19 77, 18.6 76.8, 18.2 76.7C17.1 76.2, 14.5 74, 14 73.1C13.2 71.5, 11.9 72.5, 11.2 75.3C11.1 75.8, 10.9 76.4, 10.8 76.7C8.6 82.4, 14 91.7, 21.3 94.8C34.5 100.3, 50.8 101.1, 61.8 96.7C62.5 96.4, 63.7 96, 64.5 95.7C68 94.4, 74.4 89.8, 76.2 87.3C76.4 86.9, 77 86.2, 77.4 85.7C81.6 80, 81.6 72.4, 77.4 67.2C76.9 66.6, 76.2 65.7, 75.8 65.2C75.1 64.3, 73.7 63.2, 72.6 62.6C72.2 62.4, 71.6 62, 71.2 61.7C70.5 61, 67.7 59.4, 67.3 59.4C67.1 59.4, 66.9 59.2, 66.8 59.1C66.7 58.9, 66.5 58.8, 66.4 58.8C66.2 58.8, 66 58.6, 65.8 58.5C65.7 58.3, 65.4 58.2, 65.3 58.2C65.1 58.3, 64.7 58.2, 64.2 58.1C63.8 57.9, 63.2 57.8, 62.9 57.8C62.6 57.8, 62.1 57.7, 61.9 57.6C61.6 57.5, 60.5 57.2, 59.5 57C58.5 56.7, 57.4 56.4, 57 56.3C56.6 56.2, 55.6 56, 54.8 55.9C53.9 55.7, 52.9 55.5, 52.5 55.4C52.1 55.3, 51.6 55.2, 51.4 55.2C51.2 55.2, 50.5 55, 49.8 54.9C46.5 54.1, 42.4 53.3, 40.3 53.1C39.3 53, 38.4 52.9, 38.2 52.8C37.8 52.6, 36.1 52.3, 34.7 52C34.2 51.9, 33.5 51.8, 33.1 51.6C32.7 51.5, 31.8 51.3, 31 51.1C30.2 50.9, 29 50.6, 28.3 50.3C27.6 50.1, 26.4 49.7, 25.8 49.5C25.1 49.3, 24.3 49, 23.9 48.8C23.5 48.6, 22.8 48.4, 22.3 48.2C20.5 47.8, 18.4 46, 17.7 44.4C17 42.6, 18.3 40.1, 21 38.1C23.3 36.3, 23.3 36.1, 20.5 36.1C19.3 36.1, 18.5 36.2, 17.5 36.5" />
+      </symbol>
+    </svg>
     <div id="root"></div>
-    <noscript>
-      <main style="max-width:40rem;margin:12vh auto;padding:2rem;color:#eee;font:1.2rem/1.55 Barlow,sans-serif">
-        <img src="/images/logo/simbolo.png" alt="" width="54" />
-        <h1>Baracho Soluções e Serviços</h1>
-        <p>Isolamento térmico e acústico, proteção passiva, acesso por cordas e pintura industrial em todo o Brasil.</p>
-        <p>Para pedir um orçamento, ligue para <a style="color:white" href="tel:+5584999263052">(84) 99926-3052</a>
-          ou escreva para <a style="color:white" href="mailto:comercial@barachorn.com">comercial@barachorn.com</a>.</p>
-      </main>
-    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
