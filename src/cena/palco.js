@@ -19,6 +19,7 @@ export const montarPalco = async ({ dados, secao, canvas, capitulos, graus, aoPr
   const roteiro = criarRoteiro()
   const calmo = matchMedia('(prefers-reduced-motion: reduce)')
   const grosso = matchMedia('(pointer: coarse)').matches
+  const olho = secao.querySelector('.olho')
 
   let escala = Math.min(devicePixelRatio, grosso ? 1.6 : 1.75)
   let marcos = [0] // rolagem em que cada capítulo está no centro da tela
@@ -46,7 +47,6 @@ export const montarPalco = async ({ dados, secao, canvas, capitulos, graus, aoPr
     }) : []
     // janela quase quadrada ou muito baixa: o ponto de leitura cairia fora da tela, em cima da régua ou atrás do botão,
     // então recua pela linha até caber
-    const olho = secao.querySelector('.olho')
     const botao = parseFloat(getComputedStyle(olho).top) + olho.offsetHeight + 4
     const direita = alta ? largura - 44 : secao.querySelector('.regua').getBoundingClientRect().left - canvas.getBoundingClientRect().left - 84
     const antesDoBotao = olho.getBoundingClientRect().left - canvas.getBoundingClientRect().left - 42 // ele alarga quando vira "Ver a olho nu"
@@ -54,17 +54,17 @@ export const montarPalco = async ({ dados, secao, canvas, capitulos, graus, aoPr
     const cabe = (i) => {
       const e = roteiro(i, alta, [0, 0], subidas, recuos)
       const [x, y] = projetar(e, largura / altura, e.mira)
-      return x * largura < (!alta && y * altura < botao + 20 ? antesDoBotao : direita)
+      return x * largura < (y * altura < botao + 20 ? antesDoBotao : direita)
     }
     capitulos.forEach((_, i) => { while (!cabe(i) && recuos[i] < 4) recuos[i] += 0.05 })
-    // Texto sobre texto não se lê: na subida, cada um se apaga antes do que encontraria no caminho. Em pé, o cabeçalho,
-    // e na câmera térmica a régua logo abaixo dele. Deitada, os links, que ficam à direita, encontram o botão ou a régua.
+    // Texto sobre texto não se lê: na subida, cada um se apaga antes do que encontraria no caminho. Em pé, o botão
+    // e a régua abaixo do cabeçalho. Deitada, os links, que ficam à direita, encontram o botão ou a régua.
     // No repouso do capítulo o texto está sempre inteiro.
     const cabecalho = 76
     const regua = secao.querySelector('.regua').getBoundingClientRect().bottom - canvas.getBoundingClientRect().top + 4
     const escrito = document.createRange()
     textos = capitulos.slice(0, -1).flatMap((cap, i) => [...cap.querySelectorAll('h1, h2, p, a')].map((el) => {
-      const limites = alta ? [cabecalho, regua + 22] : el.matches('a') ? [botao, regua] : [cabecalho, cabecalho]
+      const limites = alta ? [botao, Math.max(botao, regua + 22)] : el.matches('a') ? [botao, regua] : [cabecalho, cabecalho]
       escrito.selectNodeContents(el)
       const topo = el.getBoundingClientRect().top + scrollY
       const { right: direita } = escrito.getBoundingClientRect()
@@ -180,6 +180,14 @@ export const montarPalco = async ({ dados, secao, canvas, capitulos, graus, aoPr
     if (nevoa !== ultimo.nevoa) capitulos[0].style.setProperty('--nevoa', nevoa)
     ultimo.nevoa = nevoa
 
+    // o botão responde à inércia da rolagem e ao avanço pelos capítulos, como vidro flutuando sobre a cena
+    const vel = calmo.matches ? 0 : limitar((destino - s) * 2.6, -1, 1)
+    const [v, c] = [Math.abs(vel) < 0.006 ? '0' : vel.toFixed(3), limitar(s / 3.5, 0, 1).toFixed(3)]
+    if (v !== ultimo.vel) olho.style.setProperty('--vel', v)
+    if (c !== ultimo.curso) olho.style.setProperty('--curso', c)
+    ultimo.vel = v
+    ultimo.curso = c
+
     for (const t of textos) {
       const limite = t.limites[0] * nu + t.limites[1] * (1 - nu)
       const [inteiro, apagado] = [Math.min(limite + 90, t.repouso), Math.min(limite, t.repouso - 48)]
@@ -272,6 +280,8 @@ export const montarPalco = async ({ dados, secao, canvas, capitulos, graus, aoPr
     clearTimeout(timer)
     for (const { el } of textos) el.style.opacity = el.style.pointerEvents = ''
     capitulos[0].style.removeProperty('--nevoa')
+    olho.style.removeProperty('--vel')
+    olho.style.removeProperty('--curso')
     cena.destruir()
   })
   medir()

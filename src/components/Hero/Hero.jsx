@@ -97,7 +97,10 @@ const Hero = () => {
           <p class="mira" ref={mira} data-modo="some"><i /><span><b>{numero(linhaNua.superficie)}</b> °C</span></p>
         </div>
       </div>
-      <button type="button" class="olho" onClick={trocar}>{termica ? 'Ver a olho nu' : 'Ver o calor'}</button>
+      <button type="button" class="olho" data-termica={termica || undefined} aria-pressed={termica} onClick={trocar}>
+        <span class="olho-sinal" aria-hidden="true" />
+        <span class="olho-rotulo" key={termica ? 'nu' : 'calor'}>{termica ? 'Ver a olho nu' : 'Ver o calor'}</span>
+      </button>
 
       <div class="capitulos">
         <header class="cap cap-abertura">

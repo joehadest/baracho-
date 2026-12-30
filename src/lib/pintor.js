@@ -52,14 +52,31 @@ export const criarPintor = async (canvas, fragmento, quadro) => {
   let raf = 0
   let espera = 0
   let antes = 0
+  let fator = 1
+  let tempos = []
+  let vigiando = true
+
+  const vigiar = (dt) => {
+    if (!vigiando || dt <= 0) return
+    if (tempos.push(dt) < 24) return
+    const tipico = tempos.sort((a, b) => a - b)[tempos.length >> 1]
+    tempos = []
+    if (tipico < 0.022) return
+    if (fator > 0.65) fator = Math.max(0.65, +(fator * 0.8).toFixed(2))
+    else vigiando = false
+  }
 
   const desenhar = (agora) => {
     raf = 0
-    if (!emTela || document.hidden || fim.signal.aborted) return
+    if (!emTela || document.hidden || fim.signal.aborted) { antes = 0; return }
     const calmo = preferencia.matches
-    const dt = Math.min(0.05, (agora - antes) / 1000)
+    const intervalo = antes ? (agora - antes) / 1000 : 1 / 60
+    const dt = Math.min(0.05, intervalo)
     antes = agora
-    const escala = Math.min(devicePixelRatio, 1.5)
+    const base = Math.min(devicePixelRatio, 1.5)
+    if (base <= 2 && !calmo) vigiar(intervalo)
+    const limite = base > 2 ? base : Math.min(base, Math.sqrt(2_000_000 / Math.max(1, canvas.clientWidth * canvas.clientHeight))) * fator
+    const escala = Math.max(0.5, limite)
     const w = Math.round(canvas.clientWidth * escala)
     const h = Math.round(canvas.clientHeight * escala)
     const mudou = canvas.width !== w || canvas.height !== h
@@ -77,7 +94,7 @@ export const criarPintor = async (canvas, fragmento, quadro) => {
     raf ||= requestAnimationFrame(desenhar)
   }
 
-  const io = new IntersectionObserver(([x]) => { emTela = x.isIntersecting; if (emTela) pedir() })
+  const io = new IntersectionObserver(([x]) => { emTela = x.isIntersecting; if (emTela) pedir(); else antes = 0 })
   const ro = new ResizeObserver(pedir)
   io.observe(canvas)
   ro.observe(canvas)

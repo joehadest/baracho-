@@ -7,7 +7,7 @@
   padding: clamp(3.5rem, 7vw, 7rem) var(--margem) 1.6rem;
   background: #0f0631;
   color: var(--creme);
-  > canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .6s; &[data-pronto] { opacity: 1; } }
+  > canvas { position: absolute; inset: 0; width: 100%; height: 100%; contain: strict; opacity: 0; transition: opacity .6s; &[data-pronto] { opacity: 1; } }
   > :not(canvas) { position: relative; }
   /* o rastro de calor clareia o fundo: a sombra segura a leitura */
   a, p { text-shadow: 0 0 .5em var(--noite), 0 0 .15em rgb(7 3 26 / .7); }

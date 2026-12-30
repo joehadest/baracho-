@@ -43,7 +43,7 @@
     background: linear-gradient(color-mix(in srgb, var(--alu) 90%, transparent) 58%, transparent);
     opacity: 0;
     transition: opacity .35s;
-    @media (max-height: 34rem) { inset-block-end: -.2rem; } /* celular deitado: o botão "Ver o calor" fica logo abaixo */
+    @media (max-height: 34rem), (max-aspect-ratio: 9/10) { inset-block-end: -.2rem; } /* o botão "Ver o calor" fica logo abaixo */
   }
   &[data-mundo='visivel']::before { opacity: 1; }
 
