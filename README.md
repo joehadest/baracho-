@@ -1,6 +1,7 @@
 # Baracho Soluções e Serviços
 
-Página única em Preact e Vite, com a cena 3D do topo desenhada em WebGL2 sem biblioteca.
+Site institucional em produção em [barachosolucoes.com](https://www.barachosolucoes.com/) focado em isolamento térmico e serviços industriais. Página única prerenderizada em **Preact + Vite**, com cena 3D do topo desenhada em **WebGL2** puro, visualizador de amostras em **Three.js**, animações com **GSAP + Lenis** e estilização em **Tailwind CSS v4**.
+
 O site abre a olho nu, com o metal como ele é. O botão "Ver o calor" desce uma câmera térmica sobre a mesma cena:
 ali, cor é temperatura, e a linha de vapor esfria conforme a página a isola.
 
@@ -59,96 +60,3 @@ Mudou o site? É só gravar de novo.
 | `scripts/video/som.mjs` | A trilha, toda gerada em código, sem música nem som de terceiros |
 
 `npm run video -- 12 14.5` grava só um trecho, sem som, e `npm run video -- capa` refaz só a capa.
-
----
-
-O texto abaixo é da organização original das imagens. As pastas `projects` e `services` guardam as fotos de origem.
-
-## 📁 Estrutura de Imagens - Baracho Soluções
-
-## 🗂️ Organização das Pastas
-
-### `/logo`
-Armazena os arquivos de logo da empresa
-- **BARACHO.png** - Logo principal da empresa
-- Adicione aqui: logos variantes, favicon, etc.
-
-### `/banners`
-Armazena imagens de banners e headers
-- **banner.png** - Banner principal do Hero
-- Adicione aqui: banners secundários, backgrounds, etc.
-
-### `/projects`
-Armazena imagens dos projetos realizados
-- Adicione aqui: fotos de projetos concluídos
-- Nomenclatura sugerida:
-  - `projeto-estruturas-altura-01.jpg`
-  - `projeto-alpinismo-01.jpg`
-  - `projeto-pintura-industrial-01.jpg`
-  - `projeto-solda-caldeira-01.jpg`
-
-### `/services`
-Armazena imagens relacionadas aos serviços
-- Adicione aqui: fotos de equipamentos, equipes em ação
-- Nomenclatura sugerida:
-  - `isolamento-termico-01.jpg`
-  - `isolamento-acustico-01.jpg`
-  - `protecao-passiva-01.jpg`
-  - `alpinismo-industrial-01.jpg`
-  - `pintura-industrial-01.jpg`
-  - `solda-caldeira-01.jpg`
-
-## 📝 Boas Práticas
-
-### Nomenclatura de Arquivos
-- Use nomes descritivos em minúsculas
-- Separe palavras com hífen (-)
-- Evite espaços e caracteres especiais
-- Adicione números sequenciais para variações (01, 02, 03...)
-
-Exemplos:
-- ✅ `projeto-alpinismo-torre-01.jpg`
-- ✅ `servico-isolamento-permutador.jpg`
-- ❌ `Projeto Alpinismo.jpg`
-- ❌ `foto final.png`
-
-### Formatos Recomendados
-- **PNG**: Para logos e imagens com transparência
-- **JPG/JPEG**: Para fotos e imagens com muitas cores
-- **WebP**: Para otimização de carregamento (opcional)
-
-### Otimização
-- Mantenha imagens em resolução adequada (1920px de largura máxima)
-- Comprima imagens antes de adicionar ao projeto
-- Use ferramentas como TinyPNG, ImageOptim ou Squoosh
-
-## 🔗 Uso no Código
-
-### Importar no React/Vite:
-```javascript
-// Logo
-<img src="/images/logo/BARACHO.png" alt="Logo Baracho" />
-
-// Banner
-<img src="/images/banners/banner.png" alt="Banner" />
-
-// Projetos
-<img src="/images/projects/projeto-nome-01.jpg" alt="Projeto" />
-
-// Serviços
-<img src="/images/services/servico-nome-01.jpg" alt="Serviço" />
-```
-
-## 📊 Status Atual
-
-```
-/images/
-├── /logo/
-│   └── BARACHO.png ✅
-├── /banners/
-│   └── banner.png ✅
-├── /projects/
-│   └── (adicione suas imagens aqui)
-└── /services/
-    └── (adicione suas imagens aqui)
-```
